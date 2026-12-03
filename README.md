@@ -29,11 +29,17 @@ Comandos principales:
 - Crear una migración: `npm run supabase -- migration new nombre`
 - Revisar cambios pendientes: `npm run supabase -- db push --dry-run`
 - Aplicar migraciones: `npm run supabase -- db push`
+- Aplicar mediante URL aislada: `npm run supabase -- db push --db-url "$SUPABASE_DB_URL"`
 
 El proyecto remoto ya está enlazado mediante `supabase/.temp` y usa el pooler
 habilitado por Supabase. Si expira el token (actualmente el 10 de diciembre de
 2026), genera uno nuevo limitado al proyecto Mamba y reemplaza únicamente
 `.supabase-access-token`.
+
+GitHub Actions ejecuta las migraciones antes de construir el frontend. El secreto
+`SUPABASE_DB_URL` se configura en **Settings > Secrets and variables > Actions**
+y contiene una conexión al pooler, no una clave de servicio. `SUPABASE_SECRET_KEY`
+no se expone al navegador ni se incluye en el workflow.
 
 ## Despliegue
 
