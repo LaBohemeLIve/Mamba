@@ -16,6 +16,25 @@ usuario creado mediante Supabase Auth. Las variables para el cliente son públic
 las credenciales de administración o la contraseña de PostgreSQL no deben usarse en
 el frontend.
 
+### Migraciones desde terminal
+
+La sesión de Supabase del proyecto está aislada mediante
+`./scripts/supabase.sh`. El token se lee desde `.supabase-access-token`, un archivo
+local ignorado por Git; no se modifica `~/.supabase` ni la autenticación global de
+otros proyectos.
+
+Comandos principales:
+
+- Verificar conexión: `npm run supabase -- projects list`
+- Crear una migración: `npm run supabase -- migration new nombre`
+- Revisar cambios pendientes: `npm run supabase -- db push --dry-run`
+- Aplicar migraciones: `npm run supabase -- db push`
+
+El proyecto remoto ya está enlazado mediante `supabase/.temp` y usa el pooler
+habilitado por Supabase. Si expira el token (actualmente el 10 de diciembre de
+2026), genera uno nuevo limitado al proyecto Mamba y reemplaza únicamente
+`.supabase-access-token`.
+
 ## Despliegue
 
 GitHub Actions despliega `main` mediante GitHub Pages. El repositorio necesita las

@@ -4,6 +4,11 @@ dist
 .env.*
 !.env.example
 .supabase
+.supabase-home
+.supabase-config
+.supabase-token-response.json
+.supabase-access-token
+supabase/.temp
 .gh
 *.log
 
