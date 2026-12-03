@@ -181,7 +181,6 @@ function Login({
       <footer className="login-footer">
         <span>© {new Date().getFullYear()} Mamba</span>
         <a href="https://supabase.com/privacy">Privacidad</a>
-        <a href="mailto:soporte@example.com">Contacto</a>
       </footer>
     </main>
   )
