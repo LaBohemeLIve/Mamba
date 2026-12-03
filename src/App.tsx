@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './appStyles'
 import { supabase } from './lib/supabase'
 
 const roles = ['admin', 'productor', 'asistente', 'artista'] as const
@@ -30,9 +32,9 @@ const roleLabels: Record<Role, string> = {
   artista: 'Artista',
 }
 
-function MarkIcon({ className = '' }: { className?: string }) {
+function MarkIcon({ size }: { size: 'loading' | 'login' | 'header' }) {
   return (
-    <img className={className} src={`${import.meta.env.BASE_URL}mamba.png`} alt="" aria-hidden="true" />
+    <img {...stylex.props(size === 'loading' ? styles.loadingMark : size === 'login' ? styles.loginLogoImage : styles.headerMarkImage)} src={`${import.meta.env.BASE_URL}mamba.png`} alt="" aria-hidden="true" />
   )
 }
 
@@ -51,7 +53,7 @@ function NavigationIcon({ name }: { name: IconName }) {
     panel: 'M3 4h18v16H3zM9 4v16',
   }
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg {...stylex.props(styles.navIcon)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={paths[name]} />
     </svg>
   )
@@ -59,7 +61,7 @@ function NavigationIcon({ name }: { name: IconName }) {
 
 function PeopleIcon() {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden="true">
+    <svg {...stylex.props(styles.peopleIcon)} viewBox="0 0 16 16" aria-hidden="true">
       <path
         fill="currentColor"
         d="M5.5 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm5-1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM8 8.9c-1.8-1.1-5-1.1-6.8 0C.46 9.37 0 10.15 0 11v1.5c0 .28.22.5.5.5H10v-2c0-.75.36-1.4 1-1.85A7 7 0 0 0 8 8.9Zm3.2-.9c-.4 0-.79.07-1.16.2.63.52 1 1.24 1 2.05V13h4.46a.5.5 0 0 0 .5-.5v-.98c0-1.94-2.67-3.52-4.8-3.52Z"
@@ -98,9 +100,9 @@ function App() {
 
   if (loading) {
     return (
-      <main className="loading-screen" aria-label="Cargando Mamba">
-        <MarkIcon className="loading-mark" />
-        <span className="loading-name">MAMBA</span>
+      <main {...stylex.props(styles.loadingScreen)} aria-label="Cargando Mamba">
+        <MarkIcon size="loading" />
+        <span {...stylex.props(styles.loadingName)}>MAMBA</span>
       </main>
     )
   }
@@ -192,14 +194,14 @@ function Login({
   }
 
   return (
-    <main className="login-page">
-      <a className="login-logo" href={import.meta.env.BASE_URL} aria-label="Mamba, inicio">
-        <MarkIcon />
+    <main {...stylex.props(styles.loginPage)}>
+      <a {...stylex.props(styles.loginLogo)} href={import.meta.env.BASE_URL} aria-label="Mamba, inicio">
+        <MarkIcon size="login" />
       </a>
-      <section className="login-section">
-        <h1>Inicia sesión en Mamba</h1>
-        <form className="login-card" onSubmit={submit}>
-          <label>
+      <section {...stylex.props(styles.loginSection)}>
+        <h1 {...stylex.props(styles.loginTitle)}>Inicia sesión en Mamba</h1>
+        <form {...stylex.props(styles.loginBox, styles.loginCard)} onSubmit={submit}>
+          <label {...stylex.props(styles.loginLabel)}>
             Correo electrónico
             <input
               name="email"
@@ -210,7 +212,7 @@ function Login({
               required
             />
           </label>
-          <label>
+          <label {...stylex.props(styles.loginLabel)}>
             Contraseña
             <input
               name="password"
@@ -219,18 +221,18 @@ function Login({
               required
             />
           </label>
-          {feedback && <div className="flash flash-error" role="alert">{feedback}</div>}
-          <button className="button button-primary login-button" type="submit" disabled={submitting}>
+          {feedback && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">{feedback}</div>}
+          <button {...stylex.props(styles.button, styles.primary, styles.loginButton)} type="submit" disabled={submitting}>
             {submitting ? 'Iniciando sesión…' : 'Iniciar sesión'}
           </button>
         </form>
-        <div className="login-note">
+        <div {...stylex.props(styles.loginBox, styles.loginNote)}>
           Acceso privado. Si necesitas una cuenta, contacta a un administrador.
         </div>
       </section>
-      <footer className="login-footer">
+      <footer {...stylex.props(styles.loginFooter)}>
         <span>© {new Date().getFullYear()} Mamba</span>
-        <a href="https://supabase.com/privacy">Privacidad</a>
+        <a {...stylex.props(styles.footerLink)} href="https://supabase.com/privacy">Privacidad</a>
       </footer>
     </main>
   )
@@ -261,6 +263,7 @@ function Dashboard({
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 640px)').matches)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -270,7 +273,7 @@ function Dashboard({
     function escape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setMenuOpen(false)
-        menuRef.current?.querySelector<HTMLButtonElement>('.user-menu-trigger')?.focus()
+        menuButtonRef.current?.focus()
       }
     }
     document.addEventListener('click', dismiss)
@@ -350,133 +353,133 @@ function Dashboard({
   }
 
   const members = (
-    <section className="dashboard-card">
-      <div className="dashboard-card-header">
-        <div className="card-title">
+    <section {...stylex.props(styles.boxed)}>
+      <div {...stylex.props(styles.boxedHeading, styles.cardHeader)}>
+        <div {...stylex.props(styles.cardTitle)}>
           <PeopleIcon />
-          <h2>Miembros</h2>
-          <span className="counter">{profiles.length}</span>
+          <h2 {...stylex.props(styles.cardTitleText)}>Miembros</h2>
+          <span {...stylex.props(styles.counter)}>{profiles.length}</span>
         </div>
-        <span className="card-description">
+        <span {...stylex.props(styles.cardDescription)}>
           {isAdmin ? 'Puedes administrar los roles del equipo.' : 'Integrantes del equipo.'}
         </span>
       </div>
-      <div className="member-list">
+      <div>
         {profiles.map((profile) => (
-          <article className="member-row" key={profile.id}>
-            <div className={`member-avatar avatar-${profile.role}`}>{initials(profile.username)}</div>
-            <div className="member-identity">
-              <strong>{profile.username}</strong>
-              <span>{profile.id === user.id ? 'Tú' : 'Miembro del equipo'}</span>
+          <article {...stylex.props(styles.memberRow)} key={profile.id}>
+            <div {...stylex.props(styles.avatarBase, styles.memberAvatar)}>{initials(profile.username)}</div>
+            <div {...stylex.props(styles.memberIdentity)}>
+              <strong {...stylex.props(styles.memberName)}>{profile.username}</strong>
+              <span {...stylex.props(styles.memberSubtitle)}>{profile.id === user.id ? 'Tú' : 'Miembro del equipo'}</span>
             </div>
             {isAdmin && profile.id !== user.id ? (
-              <label className="role-control">
-                <span className="sr-only">Rol de {profile.username}</span>
-                <select value={profile.role} onChange={(event) => void updateRole(profile, event.target.value as Role)}>
+              <label {...stylex.props(styles.roleControl)}>
+                <span {...stylex.props(styles.srOnly)}>Rol de {profile.username}</span>
+                <select {...stylex.props(styles.roleSelect)} value={profile.role} onChange={(event) => void updateRole(profile, event.target.value as Role)}>
                   {roles.map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
                 </select>
               </label>
             ) : (
-              <span className={`role-badge role-${profile.role}`}>{roleLabels[profile.role]}</span>
+              <span {...stylex.props(styles.counter, styles.roleBadge)}>{roleLabels[profile.role]}</span>
             )}
           </article>
         ))}
-        {profiles.length === 0 && <div className="empty-state">No hay miembros disponibles.</div>}
+        {profiles.length === 0 && <div {...stylex.props(styles.emptyState)}>No hay miembros disponibles.</div>}
       </div>
     </section>
   )
 
   return (
-    <div className="dashboard-page">
-      <header className="global-header">
-        <div className="header-left">
-          <button className="icon-button sidebar-toggle" type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'} aria-expanded={!collapsed} aria-controls="sidebar">
+    <div {...stylex.props(styles.dashboardPage)}>
+      <header {...stylex.props(styles.globalHeader)}>
+        <div {...stylex.props(styles.headerLeft)}>
+          <button {...stylex.props(styles.iconButton)} type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'} aria-expanded={!collapsed} aria-controls="sidebar">
             <NavigationIcon name="panel" />
           </button>
-          <button className="github-mark" type="button" onClick={() => setSection('home')} aria-label="Mamba, inicio">
-            <MarkIcon />
+          <button {...stylex.props(styles.headerMark)} type="button" onClick={() => setSection('home')} aria-label="Mamba, inicio">
+            <MarkIcon size="header" />
           </button>
-          <span className="product-name">Mamba</span>
+          <span {...stylex.props(styles.productName)}>Mamba</span>
         </div>
-        <nav className="header-actions" aria-label="Menú principal">
-          <div className="user-menu" ref={menuRef}>
-            <button className="user-menu-trigger" type="button" aria-label="Menú de usuario" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
-              <span className="header-avatar">{initials(ownProfile?.username)}</span>
-              <span className="header-user">{ownProfile?.username ?? 'Usuario'}</span>
+        <nav {...stylex.props(styles.headerActions)} aria-label="Menú principal">
+          <div {...stylex.props(styles.userMenu)} ref={menuRef}>
+            <button {...stylex.props(styles.userMenuTrigger)} ref={menuButtonRef} type="button" aria-label="Menú de usuario" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+              <span {...stylex.props(styles.avatarBase, styles.headerAvatar)}>{initials(ownProfile?.username)}</span>
+              <span {...stylex.props(styles.headerUser)}>{ownProfile?.username ?? 'Usuario'}</span>
               <span aria-hidden="true">⌄</span>
             </button>
             {menuOpen && (
-              <div className="user-dropdown">
-                <div className="user-dropdown-heading"><strong>{ownProfile?.username ?? 'Usuario'}</strong><span>{user.email}</span></div>
-                <button type="button" onClick={() => { setSection('settings'); setMenuOpen(false) }}><NavigationIcon name="settings" />Configuración</button>
-                <button type="button" onClick={() => { setMenuOpen(false); onSignOut() }}><NavigationIcon name="logout" />Cerrar sesión</button>
+              <div {...stylex.props(styles.userDropdown)}>
+                <div {...stylex.props(styles.dropdownHeading)}><strong>{ownProfile?.username ?? 'Usuario'}</strong><span {...stylex.props(styles.dropdownEmail)}>{user.email}</span></div>
+                <button {...stylex.props(styles.dropdownButton)} type="button" onClick={() => { setSection('settings'); setMenuOpen(false) }}><NavigationIcon name="settings" />Configuración</button>
+                <button {...stylex.props(styles.dropdownButton)} type="button" onClick={() => { setMenuOpen(false); onSignOut() }}><NavigationIcon name="logout" />Cerrar sesión</button>
               </div>
             )}
           </div>
         </nav>
       </header>
-      <div className={`app-layout${collapsed ? ' is-collapsed' : ''}`}>
-      <aside className="sidebar" id="sidebar" aria-label="Menú lateral">
-        <div className="sidebar-label">ESPACIO DE TRABAJO</div>
-        <nav className="sidebar-nav" aria-label="Navegación">
+      <div {...stylex.props(styles.appLayout, collapsed && styles.appLayoutCollapsed)}>
+      <aside {...stylex.props(styles.sidebar, collapsed && styles.sidebarCollapsed)} id="sidebar" aria-label="Menú lateral">
+        <div {...stylex.props(styles.sidebarLabel, collapsed && styles.hiddenLabel)}>ESPACIO DE TRABAJO</div>
+        <nav {...stylex.props(styles.sidebarNav)} aria-label="Navegación">
           {[{ id: 'home', label: 'Home', icon: 'home' as const }, ...navigation].map((item) => (
-            <button key={item.id} type="button" className={`sidebar-link${section === item.id ? ' is-active' : ''}`} onClick={() => { setSection(item.id); if (window.matchMedia('(max-width: 640px)').matches) setCollapsed(true) }} aria-label={item.label} aria-current={section === item.id ? 'page' : undefined} title={collapsed ? item.label : undefined}>
-              <NavigationIcon name={item.icon} /><span>{item.label}</span>
+            <button key={item.id} type="button" {...stylex.props(styles.sidebarLink, section === item.id && styles.sidebarLinkActive)} onClick={() => { setSection(item.id); if (window.matchMedia('(max-width: 640px)').matches) setCollapsed(true) }} aria-label={item.label} aria-current={section === item.id ? 'page' : undefined} title={collapsed ? item.label : undefined}>
+              <NavigationIcon name={item.icon} /><span {...stylex.props(collapsed && styles.hidden)}>{item.label}</span>
             </button>
           ))}
         </nav>
-        <div className="sidebar-bottom"><span className="sidebar-status" /><span>Espacio privado</span></div>
+        <div {...stylex.props(styles.sidebarBottom)}><span {...stylex.props(styles.sidebarStatus)} /><span {...stylex.props(collapsed && styles.hidden)}>Espacio privado</span></div>
       </aside>
-      <main className="dashboard-container" id="main-content">
-        {feedback && <div className="flash" role="status">{feedback}</div>}
+      <main {...stylex.props(styles.dashboardContainer)} id="main-content">
+        {feedback && <div {...stylex.props(styles.flash)} role="status">{feedback}</div>}
         {section === 'home' && <>
-        <div className="page-heading">
+        <div {...stylex.props(styles.pageHeading)}>
           <div>
-            <div className="section-kicker">ESPACIO DE TRABAJO / HOME</div>
-            <h1>Bienvenido a Mamba{ownProfile ? `, ${ownProfile.username}` : ''}.</h1>
-            <p>Tu espacio de trabajo, todo en un solo lugar.</p>
+            <div {...stylex.props(styles.sectionKicker)}>ESPACIO DE TRABAJO / HOME</div>
+            <h1 {...stylex.props(styles.pageTitle)}>Bienvenido a Mamba{ownProfile ? `, ${ownProfile.username}` : ''}.</h1>
+            <p {...stylex.props(styles.pageDescription)}>Tu espacio de trabajo, todo en un solo lugar.</p>
           </div>
         </div>
-        <section className="module-section">
-          <div className="section-kicker">TU ESPACIO {ownProfile && `· ${roleLabels[ownProfile.role].toUpperCase()}`}</div>
-          <div className="module-grid">
+        <section {...stylex.props(styles.moduleSection)}>
+          <div {...stylex.props(styles.sectionKicker)}>TU ESPACIO {ownProfile && `· ${roleLabels[ownProfile.role].toUpperCase()}`}</div>
+          <div {...stylex.props(styles.moduleGrid)}>
             {modules.map((module) => (
-              <button type="button" className="module-card" key={module.id} onClick={() => setSection(`module:${module.slug}`)}>
-                <div className="module-icon" aria-hidden="true">
+              <button type="button" {...stylex.props(styles.moduleCard)} key={module.id} onClick={() => setSection(`module:${module.slug}`)}>
+                <div {...stylex.props(styles.moduleIcon)} aria-hidden="true">
                   <NavigationIcon name={module.role} />
                 </div>
-                <div>
-                  <h2>{module.name}</h2>
-                  <p>{module.description}</p>
+                <div {...stylex.props(styles.moduleText)}>
+                  <h2 {...stylex.props(styles.moduleTitle)}>{module.name}</h2>
+                  <p {...stylex.props(styles.moduleDescription)}>{module.description}</p>
                 </div>
-                <span className="module-private">Privado</span>
+                <span {...stylex.props(styles.modulePrivate)}>Privado</span>
               </button>
             ))}
           </div>
         </section>
         </>}
         {section === 'settings' && <>
-          <div className="page-heading"><div><div className="section-kicker">CUENTA / CONFIGURACIÓN</div><h1>Configuración</h1><p>Administra tu perfil y preferencias.</p></div></div>
-          <section className="boxed-group settings-section">
-            <div className="boxed-group-heading">Apariencia</div>
-            <div className="settings-content">
-              <label htmlFor="theme">Tema <span>Elige cómo se ve Mamba en tus dispositivos.</span></label>
-              <select id="theme" value={ownProfile?.theme ?? 'dark'} disabled={!ownProfile} onChange={(event) => void updateTheme(event.target.value as Theme)}>
+          <div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>CUENTA / CONFIGURACIÓN</div><h1 {...stylex.props(styles.pageTitle)}>Configuración</h1><p {...stylex.props(styles.pageDescription)}>Administra tu perfil y preferencias.</p></div></div>
+          <section {...stylex.props(styles.boxed, styles.settingsSection)}>
+            <div {...stylex.props(styles.boxedHeading, styles.boxedGroupHeading)}>Apariencia</div>
+            <div {...stylex.props(styles.settingsContent)}>
+              <label {...stylex.props(styles.settingsLabel)} htmlFor="theme">Tema <span {...stylex.props(styles.settingsDescription)}>Elige cómo se ve Mamba en tus dispositivos.</span></label>
+              <select {...stylex.props(styles.settingsSelect)} id="theme" value={ownProfile?.theme ?? 'dark'} disabled={!ownProfile} onChange={(event) => void updateTheme(event.target.value as Theme)}>
                 <option value="dark">Oscuro</option><option value="light">Claro</option>
               </select>
             </div>
           </section>
-          <section className="boxed-group settings-section">
-            <div className="boxed-group-heading">Perfil</div>
-            <div className="settings-content"><div><strong>{ownProfile?.username ?? 'Usuario'}</strong><p>{user.email}</p></div>
-              <button className="button button-secondary" type="button" onClick={() => { if (!editing) setUsername(ownProfile?.username ?? ''); setEditing(!editing) }}>{editing ? 'Cancelar' : 'Editar perfil'}</button>
+          <section {...stylex.props(styles.boxed, styles.settingsSection)}>
+            <div {...stylex.props(styles.boxedHeading, styles.boxedGroupHeading)}>Perfil</div>
+            <div {...stylex.props(styles.settingsContent)}><div><strong>{ownProfile?.username ?? 'Usuario'}</strong><p {...stylex.props(styles.settingsDescription)}>{user.email}</p></div>
+              <button {...stylex.props(styles.button, styles.secondary, styles.settingsButton)} type="button" onClick={() => { if (!editing) setUsername(ownProfile?.username ?? ''); setEditing(!editing) }}>{editing ? 'Cancelar' : 'Editar perfil'}</button>
             </div>
           </section>
           {editing && (
-          <form className="boxed-group edit-profile" onSubmit={saveProfile}>
-            <div className="boxed-group-heading">Perfil</div>
-            <div className="boxed-group-content">
-              <label>
+          <form {...stylex.props(styles.boxed, styles.editProfile)} onSubmit={saveProfile}>
+            <div {...stylex.props(styles.boxedHeading, styles.boxedGroupHeading)}>Perfil</div>
+            <div {...stylex.props(styles.boxedContent)}>
+              <label {...stylex.props(styles.boxedLabel)}>
                 Nombre de usuario
                 <input
                   value={username}
@@ -487,13 +490,13 @@ function Dashboard({
                   required
                 />
               </label>
-              <button className="button button-primary" type="submit">Guardar cambios</button>
+              <button {...stylex.props(styles.button, styles.primary)} type="submit">Guardar cambios</button>
             </div>
           </form>
           )}
         </>}
-        {section === 'members' && <><div className="page-heading"><div><div className="section-kicker">ESPACIO DE TRABAJO</div><h1>Miembros</h1><p>Personas que forman parte de Mamba.</p></div></div>{members}</>}
-        {selectedModule && <><div className="page-heading"><div><div className="section-kicker">MÓDULO PRIVADO</div><h1>{selectedModule.name}</h1><p>{selectedModule.description}</p></div></div><div className="dashboard-card empty-state">Este módulo está listo para comenzar su desarrollo.</div></>}
+        {section === 'members' && <><div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>ESPACIO DE TRABAJO</div><h1 {...stylex.props(styles.pageTitle)}>Miembros</h1><p {...stylex.props(styles.pageDescription)}>Personas que forman parte de Mamba.</p></div></div>{members}</>}
+        {selectedModule && <><div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>MÓDULO PRIVADO</div><h1 {...stylex.props(styles.pageTitle)}>{selectedModule.name}</h1><p {...stylex.props(styles.pageDescription)}>{selectedModule.description}</p></div></div><div {...stylex.props(styles.boxed, styles.emptyState)}>Este módulo está listo para comenzar su desarrollo.</div></>}
       </main>
       </div>
     </div>

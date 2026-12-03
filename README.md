@@ -14,6 +14,9 @@ el rol. En el menú de usuario se encuentran la configuración del perfil, el
 tema y el cierre de sesión. El emblema también se usa para la carga y los
 iconos de la aplicación.
 
+Los estilos de los componentes se definen con StyleX y se compilan mediante el
+plugin de Vite; `src/styles.css` conserva los estilos globales y los temas.
+
 ## Base de datos
 
 La migración inicial crea `profiles`, activa RLS y registra automáticamente a cada

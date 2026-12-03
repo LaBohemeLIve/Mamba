@@ -11,12 +11,14 @@
     "supabase": "./scripts/supabase.sh"
   },
   "dependencies": {
+    "@stylexjs/stylex": "^0.19.2",
     "@supabase/supabase-js": "^2.86.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@stylexjs/unplugin": "^0.19.2",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
