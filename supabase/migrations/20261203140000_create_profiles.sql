@@ -47,7 +47,13 @@ begin
       else fallback_username
     end
   )
-  on conflict (id) do nothing;
+  on conflict do nothing;
+
+  if not found then
+    insert into public.profiles (id, username)
+    values (new.id, fallback_username)
+    on conflict (id) do nothing;
+  end if;
 
   return new;
 end;
