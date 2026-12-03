@@ -14,6 +14,20 @@
   --blue: #0969da;
 }
 
+:root[data-theme='dark'] {
+  color: #e6edf3;
+  background: #0d1117;
+  color-scheme: dark;
+  --fg: #e6edf3;
+  --muted: #8b949e;
+  --border: #30363d;
+  --subtle: #161b22;
+  --header: #010409;
+  --green: #238636;
+  --green-hover: #2ea043;
+  --blue: #58a6ff;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -22,7 +36,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #ffffff;
+  background: var(--subtle);
 }
 
 button,
@@ -82,14 +96,15 @@ a:hover {
   min-height: 100vh;
   flex-direction: column;
   align-items: center;
-  background: #ffffff;
+  color: var(--fg);
+  background: var(--subtle);
 }
 
 .login-logo {
   width: 48px;
   height: 48px;
   margin-top: 32px;
-  color: #1f2328;
+  color: var(--fg);
 }
 
 .login-logo svg {
@@ -139,6 +154,12 @@ select {
   border-radius: 6px;
   outline: none;
   box-shadow: inset 0 1px 0 rgba(208, 215, 222, 0.2);
+}
+
+:root[data-theme='dark'] input,
+:root[data-theme='dark'] select {
+  background: #0d1117;
+  box-shadow: none;
 }
 
 input {
@@ -191,6 +212,10 @@ select:focus {
   background: #eef1f4;
 }
 
+:root[data-theme='dark'] .button-secondary:hover {
+  background: #21262d;
+}
+
 .login-button {
   width: 100%;
   margin-top: 2px;
@@ -235,7 +260,8 @@ select:focus {
 
 .dashboard-page {
   min-height: 100vh;
-  background: #ffffff;
+  color: var(--fg);
+  background: var(--subtle);
 }
 
 .global-header {
@@ -281,6 +307,19 @@ select:focus {
 .header-user {
   color: #d1d9e0;
   font-size: 14px;
+}
+
+.theme-control {
+  width: 92px;
+}
+
+.theme-control select {
+  min-height: 28px;
+  padding: 3px 8px;
+  color: #e6edf3;
+  background: #21262d;
+  border-color: #484f58;
+  font-size: 12px;
 }
 
 .header-avatar,
@@ -341,6 +380,71 @@ select:focus {
   background: var(--subtle);
   border-bottom: 1px solid var(--border);
   border-radius: 6px 6px 0 0;
+}
+
+.module-section {
+  margin-bottom: 24px;
+}
+
+.section-kicker {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.module-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.module-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #ffffff;
+  background: var(--green);
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.module-card > div:nth-child(2) {
+  flex: 1;
+}
+
+.module-card h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.module-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.module-private {
+  padding: 2px 7px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 2em;
+  font-size: 11px;
 }
 
 .dashboard-card-header {
@@ -454,7 +558,7 @@ select:focus {
 
 .role-badge {
   border: 1px solid var(--border);
-  background: #ffffff;
+  background: var(--subtle);
 }
 
 .role-admin { color: #9a6700; border-color: rgba(212, 167, 44, 0.4); }
@@ -506,7 +610,8 @@ select:focus {
   }
 
   .header-user,
-  .card-description {
+  .card-description,
+  .theme-control {
     display: none;
   }
 
@@ -528,4 +633,21 @@ select:focus {
   .role-control {
     width: 118px;
   }
+}
+
+:root[data-theme='dark'] .flash {
+  color: #a5d6ff;
+  background: rgba(56, 139, 253, 0.15);
+}
+
+:root[data-theme='dark'] .flash-error {
+  color: #ff7b72;
+  background: rgba(248, 81, 73, 0.15);
+  border-color: rgba(248, 81, 73, 0.4);
+}
+
+:root[data-theme='dark'] .member-avatar.avatar-artista,
+:root[data-theme='dark'] .avatar-artista {
+  color: #a5d6ff;
+  background: rgba(56, 139, 253, 0.15);
 }

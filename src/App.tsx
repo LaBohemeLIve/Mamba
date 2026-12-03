@@ -5,12 +5,22 @@ import { supabase } from './lib/supabase'
 const roles = ['admin', 'productor', 'asistente', 'artista'] as const
 
 type Role = (typeof roles)[number]
+type Theme = 'dark' | 'light'
 
 type Profile = {
   id: string
   username: string
   role: Role
+  theme: Theme
   created_at: string
+}
+
+type RoleModule = {
+  id: number
+  role: Role
+  slug: string
+  name: string
+  description: string
 }
 
 const roleLabels: Record<Role, string> = {
@@ -45,6 +55,7 @@ function PeopleIcon() {
 function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [profiles, setProfiles] = useState<Profile[]>([])
+  const [modules, setModules] = useState<RoleModule[]>([])
   const [loading, setLoading] = useState(true)
   const [feedback, setFeedback] = useState('')
 
@@ -76,13 +87,26 @@ function App() {
 
     void supabase
       .from('profiles')
-      .select('id, username, role, created_at')
+      .select('id, username, role, theme, created_at')
       .order('created_at', { ascending: true })
       .then(({ data, error }) => {
         if (error) setFeedback(error.message)
         else setProfiles(data)
       })
+
+    void supabase
+      .from('role_modules')
+      .select('id, role, slug, name, description')
+      .then(({ data, error }) => {
+        if (error) setFeedback(error.message)
+        else setModules(data)
+      })
   }, [session])
+
+  useEffect(() => {
+    const ownProfile = profiles.find((profile) => profile.id === session?.user.id)
+    document.documentElement.dataset.theme = ownProfile?.theme ?? 'dark'
+  }, [profiles, session?.user.id])
 
   async function signOut() {
     const { error } = await supabase.auth.signOut()
@@ -106,6 +130,7 @@ function App() {
     <Dashboard
       user={session.user}
       profiles={profiles}
+      modules={modules}
       feedback={feedback}
       onFeedback={setFeedback}
       onSignOut={signOut}
@@ -189,6 +214,7 @@ function Login({
 function Dashboard({
   user,
   profiles,
+  modules,
   feedback,
   onFeedback,
   onSignOut,
@@ -196,6 +222,7 @@ function Dashboard({
 }: {
   user: User
   profiles: Profile[]
+  modules: RoleModule[]
   feedback: string
   onFeedback: (message: string) => void
   onSignOut: () => void
@@ -213,7 +240,7 @@ function Dashboard({
       .from('profiles')
       .update({ username: nextUsername })
       .eq('id', user.id)
-      .select('id, username, role, created_at')
+      .select('id, username, role, theme, created_at')
       .single()
 
     if (error) {
@@ -230,10 +257,7 @@ function Dashboard({
     if (!isAdmin || profile.id === user.id) return
 
     const { data, error } = await supabase
-      .from('profiles')
-      .update({ role })
-      .eq('id', profile.id)
-      .select('id, username, role, created_at')
+      .rpc('update_profile_role', { target_id: profile.id, target_role: role })
       .single()
 
     if (error) {
@@ -241,8 +265,34 @@ function Dashboard({
       return
     }
 
+    if (!isProfile(data)) {
+      onFeedback('Supabase devolvió un perfil inesperado.')
+      return
+    }
+
     onProfileUpdated(data)
     onFeedback(`Rol de ${data.username} actualizado a ${roleLabels[role]}.`)
+  }
+
+  async function updateTheme(theme: Theme) {
+    if (!ownProfile || theme === ownProfile.theme) return
+
+    document.documentElement.dataset.theme = theme
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ theme })
+      .eq('id', user.id)
+      .select('id, username, role, theme, created_at')
+      .single()
+
+    if (error) {
+      document.documentElement.dataset.theme = ownProfile.theme
+      onFeedback(error.message)
+      return
+    }
+
+    onProfileUpdated(data)
+    onFeedback(`Tema ${theme === 'dark' ? 'oscuro' : 'claro'} activado.`)
   }
 
   return (
@@ -256,6 +306,16 @@ function Dashboard({
         </div>
         <nav className="header-actions" aria-label="Menú principal">
           <span className="header-user">@{ownProfile?.username ?? 'usuario'}</span>
+          <label className="theme-control">
+            <span className="sr-only">Tema</span>
+            <select
+              value={ownProfile?.theme ?? 'dark'}
+              onChange={(event) => void updateTheme(event.target.value as Theme)}
+            >
+              <option value="dark">Oscuro</option>
+              <option value="light">Claro</option>
+            </select>
+          </label>
           <button className="header-avatar" type="button" aria-label="Cerrar sesión" onClick={onSignOut}>
             {initials(ownProfile?.username)}
           </button>
@@ -281,6 +341,24 @@ function Dashboard({
         </div>
 
         {feedback && <div className="flash" role="status">{feedback}</div>}
+
+        <section className="module-section">
+          <div className="section-kicker">TU ROL: {roleLabels[ownProfile?.role ?? 'artista']}</div>
+          <div className="module-grid">
+            {modules.map((module) => (
+              <article className="module-card" key={module.id}>
+                <div className="module-icon" aria-hidden="true">
+                  {roleLabels[module.role].slice(0, 1)}
+                </div>
+                <div>
+                  <h2>{module.name}</h2>
+                  <p>{module.description}</p>
+                </div>
+                <span className="module-private">Privado</span>
+              </article>
+            ))}
+          </div>
+        </section>
 
         {editing && (
           <form className="boxed-group edit-profile" onSubmit={saveProfile}>
@@ -355,6 +433,19 @@ function Dashboard({
 
 function initials(username?: string) {
   return (username ?? 'M').slice(0, 2).toUpperCase()
+}
+
+function isProfile(value: unknown): value is Profile {
+  if (!value || typeof value !== 'object') return false
+
+  const profile = value as Record<string, unknown>
+  return (
+    typeof profile.id === 'string' &&
+    typeof profile.username === 'string' &&
+    roles.includes(profile.role as Role) &&
+    (profile.theme === 'dark' || profile.theme === 'light') &&
+    typeof profile.created_at === 'string'
+  )
 }
 
 export default App
