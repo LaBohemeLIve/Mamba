@@ -57,7 +57,7 @@ export const styles = stylex.create({
   globalHeader: {
     display: 'flex', height: 64, alignItems: 'center', justifyContent: 'space-between',
     position: 'relative', zIndex: 3, padding: { default: '0 24px', '@media (max-width: 640px)': '0 16px' },
-    color: 'var(--fg)', backgroundColor: 'var(--sidebar)',
+    color: 'var(--fg)', backgroundColor: 'var(--navbar)',
   },
   headerLeft: { display: 'flex', alignItems: 'center', gap: 16 },
   headerActions: { display: 'flex', alignItems: 'center', gap: 12 },
