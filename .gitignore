@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+.supabase
+.gh
+*.log
+
+# Local secrets and credentials
+Credenciales - No Borrar.md
