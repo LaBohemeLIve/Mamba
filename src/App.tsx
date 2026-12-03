@@ -2,13 +2,45 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 
+const roles = ['admin', 'productor', 'asistente', 'artista'] as const
+
+type Role = (typeof roles)[number]
+
 type Profile = {
   id: string
   username: string
+  role: Role
   created_at: string
 }
 
-type AuthMode = 'signIn' | 'signUp'
+const roleLabels: Record<Role, string> = {
+  admin: 'Admin',
+  productor: 'Productor',
+  asistente: 'Asistente',
+  artista: 'Artista',
+}
+
+function MarkIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M12 .8a11.2 11.2 0 0 0-3.54 21.82c.56.1.76-.24.76-.53v-2.15c-3.1.67-3.76-1.32-3.76-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.01-.7.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.71 2.61 1.22 3.24.93.1-.72.39-1.22.7-1.5-2.48-.28-5.08-1.24-5.08-5.51 0-1.22.43-2.22 1.15-3-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.06 1.14a10.6 10.6 0 0 1 5.57 0c2.12-1.44 3.05-1.14 3.05-1.14.61 1.53.23 2.67.12 2.95.71.78 1.14 1.78 1.14 3 0 4.28-2.6 5.22-5.09 5.5.4.35.75 1.02.75 2.06v3.05c0 .3.2.64.77.53A11.2 11.2 0 0 0 12 .8Z"
+      />
+    </svg>
+  )
+}
+
+function PeopleIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M5.5 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm5-1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM8 8.9c-1.8-1.1-5-1.1-6.8 0C.46 9.37 0 10.15 0 11v1.5c0 .28.22.5.5.5H10v-2c0-.75.36-1.4 1-1.85A7 7 0 0 0 8 8.9Zm3.2-.9c-.4 0-.79.07-1.16.2.63.52 1 1.24 1 2.05V13h4.46a.5.5 0 0 0 .5-.5v-.98c0-1.94-2.67-3.52-4.8-3.52Z"
+      />
+    </svg>
+  )
+}
 
 function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -40,13 +72,11 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!session) {
-      return
-    }
+    if (!session) return
 
     void supabase
       .from('profiles')
-      .select('id, username, created_at')
+      .select('id, username, role, created_at')
       .order('created_at', { ascending: true })
       .then(({ data, error }) => {
         if (error) setFeedback(error.message)
@@ -61,53 +91,40 @@ function App() {
 
   if (loading) {
     return (
-      <main className="screen">
-        <div className="loader" aria-label="Cargando" />
+      <main className="loading-screen">
+        <MarkIcon className="loading-mark" />
+        <span className="sr-only">Cargando</span>
       </main>
     )
   }
 
-  return (
-    <div className="app-shell">
-      <header className="topbar">
-        <a className="brand" href={import.meta.env.BASE_URL} aria-label="Mamba, inicio">
-          <span className="brand-mark">M</span>
-          <span>Mamba</span>
-        </a>
-        {session && (
-          <button className="text-button" type="button" onClick={signOut}>
-            Cerrar sesión
-          </button>
-        )}
-      </header>
+  if (!session) {
+    return <Login feedback={feedback} onFeedback={setFeedback} />
+  }
 
-      {session ? (
-        <Dashboard
-          user={session.user}
-          profiles={profiles}
-          feedback={feedback}
-          onFeedback={setFeedback}
-          onProfileUpdated={(updated) =>
-            setProfiles((current) =>
-              current.map((profile) => (profile.id === updated.id ? updated : profile)),
-            )
-          }
-        />
-      ) : (
-        <AuthPanel feedback={feedback} onFeedback={setFeedback} />
-      )}
-    </div>
+  return (
+    <Dashboard
+      user={session.user}
+      profiles={profiles}
+      feedback={feedback}
+      onFeedback={setFeedback}
+      onSignOut={signOut}
+      onProfileUpdated={(updated) =>
+        setProfiles((current) =>
+          current.map((profile) => (profile.id === updated.id ? updated : profile)),
+        )
+      }
+    />
   )
 }
 
-function AuthPanel({
+function Login({
   feedback,
   onFeedback,
 }: {
   feedback: string
   onFeedback: (message: string) => void
 }) {
-  const [mode, setMode] = useState<AuthMode>('signIn')
   const [submitting, setSubmitting] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -118,94 +135,28 @@ function AuthPanel({
     const form = new FormData(event.currentTarget)
     const email = String(form.get('email') ?? '').trim()
     const password = String(form.get('password') ?? '')
-    const username = String(form.get('username') ?? '').trim()
-
-    const result =
-      mode === 'signUp'
-        ? await supabase.auth.signUp({
-            email,
-            password,
-            options: {
-              data: { username },
-              emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
-            },
-          })
-        : await supabase.auth.signInWithPassword({ email, password })
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
 
     setSubmitting(false)
-    if (result.error) {
-      onFeedback(result.error.message)
-      return
-    }
-
-    if (mode === 'signUp' && !result.data.session) {
-      onFeedback('Revisa tu correo para confirmar la cuenta.')
-    }
+    if (error) onFeedback('No fue posible iniciar sesión. Verifica tus credenciales.')
   }
 
   return (
-    <main className="auth-layout">
-      <section className="hero">
-        <p className="eyebrow">ESPACIO COMPARTIDO</p>
-        <h1>Tu comunidad,<br />en movimiento.</h1>
-        <p className="hero-copy">
-          Una base segura para construir una experiencia multiusuario conectada en
-          tiempo real.
-        </p>
-        <div className="status-line">
-          <span className="status-dot" />
-          Supabase conectado
-        </div>
-      </section>
-
-      <section className="auth-card">
-        <div className="mode-switch" aria-label="Modo de acceso">
-          <button
-            className={mode === 'signIn' ? 'active' : ''}
-            type="button"
-            onClick={() => setMode('signIn')}
-          >
-            Entrar
-          </button>
-          <button
-            className={mode === 'signUp' ? 'active' : ''}
-            type="button"
-            onClick={() => setMode('signUp')}
-          >
-            Crear cuenta
-          </button>
-        </div>
-
-        <form onSubmit={submit}>
-          <div className="form-heading">
-            <h2>{mode === 'signIn' ? 'Bienvenido de vuelta' : 'Únete a Mamba'}</h2>
-            <p>
-              {mode === 'signIn'
-                ? 'Ingresa para acceder al espacio.'
-                : 'Crea tu identidad dentro de la comunidad.'}
-            </p>
-          </div>
-
-          {mode === 'signUp' && (
-            <label>
-              Nombre de usuario
-              <input
-                name="username"
-                autoComplete="username"
-                minLength={3}
-                maxLength={30}
-                placeholder="tu_nombre"
-                required
-              />
-            </label>
-          )}
+    <main className="login-page">
+      <a className="login-logo" href={import.meta.env.BASE_URL} aria-label="Mamba, inicio">
+        <MarkIcon />
+      </a>
+      <section className="login-section">
+        <h1>Inicia sesión en Mamba</h1>
+        <form className="login-card" onSubmit={submit}>
           <label>
             Correo electrónico
             <input
               name="email"
               type="email"
-              autoComplete="email"
-              placeholder="nombre@correo.com"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
               required
             />
           </label>
@@ -214,23 +165,24 @@ function AuthPanel({
             <input
               name="password"
               type="password"
-              autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
-              minLength={8}
-              placeholder="Mínimo 8 caracteres"
+              autoComplete="current-password"
               required
             />
           </label>
-
-          {feedback && <p className="feedback" role="status">{feedback}</p>}
-
-          <button className="primary-button" type="submit" disabled={submitting}>
-            {submitting ? 'Procesando…' : mode === 'signIn' ? 'Entrar' : 'Crear cuenta'}
+          {feedback && <div className="flash flash-error" role="alert">{feedback}</div>}
+          <button className="button button-primary login-button" type="submit" disabled={submitting}>
+            {submitting ? 'Iniciando sesión…' : 'Iniciar sesión'}
           </button>
         </form>
-        <p className="privacy-note">
-          Tus credenciales son gestionadas por Supabase Auth.
-        </p>
+        <div className="login-note">
+          Acceso privado. Si necesitas una cuenta, contacta a un administrador.
+        </div>
       </section>
+      <footer className="login-footer">
+        <span>© {new Date().getFullYear()} Mamba</span>
+        <a href="https://supabase.com/privacy">Privacidad</a>
+        <a href="mailto:soporte@example.com">Contacto</a>
+      </footer>
     </main>
   )
 }
@@ -240,15 +192,18 @@ function Dashboard({
   profiles,
   feedback,
   onFeedback,
+  onSignOut,
   onProfileUpdated,
 }: {
   user: User
   profiles: Profile[]
   feedback: string
   onFeedback: (message: string) => void
+  onSignOut: () => void
   onProfileUpdated: (profile: Profile) => void
 }) {
   const ownProfile = profiles.find((profile) => profile.id === user.id)
+  const isAdmin = ownProfile?.role === 'admin'
   const [editing, setEditing] = useState(false)
   const [username, setUsername] = useState('')
 
@@ -259,7 +214,7 @@ function Dashboard({
       .from('profiles')
       .update({ username: nextUsername })
       .eq('id', user.id)
-      .select('id, username, created_at')
+      .select('id, username, role, created_at')
       .single()
 
     if (error) {
@@ -272,70 +227,135 @@ function Dashboard({
     setEditing(false)
   }
 
+  async function updateRole(profile: Profile, role: Role) {
+    if (!isAdmin || profile.id === user.id) return
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ role })
+      .eq('id', profile.id)
+      .select('id, username, role, created_at')
+      .single()
+
+    if (error) {
+      onFeedback(error.message)
+      return
+    }
+
+    onProfileUpdated(data)
+    onFeedback(`Rol de ${data.username} actualizado a ${roleLabels[role]}.`)
+  }
+
   return (
-    <main className="dashboard">
-      <section className="welcome">
-        <div>
-          <p className="eyebrow">PANEL PERSONAL</p>
-          <h1>Hola, {ownProfile?.username ?? 'usuario'}.</h1>
-          <p>{user.email}</p>
+    <div className="dashboard-page">
+      <header className="global-header">
+        <div className="header-left">
+          <a className="github-mark" href={import.meta.env.BASE_URL} aria-label="Mamba, inicio">
+            <MarkIcon />
+          </a>
+          <span className="product-name">Mamba</span>
         </div>
-        <button
-          className="secondary-button"
-          type="button"
-          onClick={() => {
-            if (!editing) setUsername(ownProfile?.username ?? '')
-            setEditing(!editing)
-          }}
-        >
-          {editing ? 'Cancelar' : 'Editar perfil'}
-        </button>
-      </section>
+        <nav className="header-actions" aria-label="Menú principal">
+          <span className="header-user">@{ownProfile?.username ?? 'usuario'}</span>
+          <button className="header-avatar" type="button" aria-label="Cerrar sesión" onClick={onSignOut}>
+            {initials(ownProfile?.username)}
+          </button>
+        </nav>
+      </header>
 
-      {editing && (
-        <form className="profile-form" onSubmit={saveProfile}>
-          <label>
-            Nombre de usuario
-            <input
-              value={username}
-              minLength={3}
-              maxLength={30}
-              pattern="[A-Za-z0-9_]+"
-              onChange={(event) => setUsername(event.target.value)}
-              required
-            />
-          </label>
-          <button className="primary-button compact" type="submit">Guardar</button>
-        </form>
-      )}
-
-      {feedback && <p className="feedback dashboard-feedback" role="status">{feedback}</p>}
-
-      <section className="community">
-        <div className="section-heading">
+      <main className="dashboard-container">
+        <div className="page-heading">
           <div>
-            <p className="eyebrow">COMUNIDAD</p>
-            <h2>Personas en Mamba</h2>
+            <h1>Panel principal</h1>
+            <p>Gestiona tu espacio de trabajo y los integrantes del equipo.</p>
           </div>
-          <span className="count">{profiles.length}</span>
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => {
+              if (!editing) setUsername(ownProfile?.username ?? '')
+              setEditing(!editing)
+            }}
+          >
+            {editing ? 'Cancelar' : 'Editar perfil'}
+          </button>
         </div>
-        <div className="profile-grid">
-          {profiles.map((profile, index) => (
-            <article className="profile-card" key={profile.id}>
-              <span className={`avatar avatar-${index % 4}`}>
-                {profile.username.slice(0, 2).toUpperCase()}
-              </span>
-              <div>
-                <h3>{profile.username}</h3>
-                <p>{profile.id === user.id ? 'Tu perfil' : 'Miembro'}</p>
-              </div>
-            </article>
-          ))}
-          {profiles.length === 0 && <p>Aún no hay perfiles disponibles.</p>}
-        </div>
-      </section>
-    </main>
+
+        {feedback && <div className="flash" role="status">{feedback}</div>}
+
+        {editing && (
+          <form className="boxed-group edit-profile" onSubmit={saveProfile}>
+            <div className="boxed-group-heading">Perfil</div>
+            <div className="boxed-group-content">
+              <label>
+                Nombre de usuario
+                <input
+                  value={username}
+                  minLength={3}
+                  maxLength={30}
+                  pattern="[A-Za-z0-9_]+"
+                  onChange={(event) => setUsername(event.target.value)}
+                  required
+                />
+              </label>
+              <button className="button button-primary" type="submit">Guardar cambios</button>
+            </div>
+          </form>
+        )}
+
+        <section className="dashboard-card">
+          <div className="dashboard-card-header">
+            <div className="card-title">
+              <PeopleIcon />
+              <h2>Miembros</h2>
+              <span className="counter">{profiles.length}</span>
+            </div>
+            <span className="card-description">
+              {isAdmin ? 'Puedes administrar los roles del equipo.' : 'Integrantes del equipo.'}
+            </span>
+          </div>
+
+          <div className="member-list">
+            {profiles.map((profile) => (
+              <article className="member-row" key={profile.id}>
+                <div className={`member-avatar avatar-${profile.role}`}>
+                  {initials(profile.username)}
+                </div>
+                <div className="member-identity">
+                  <strong>{profile.username}</strong>
+                  <span>{profile.id === user.id ? 'Tú' : 'Miembro del equipo'}</span>
+                </div>
+                {isAdmin && profile.id !== user.id ? (
+                  <label className="role-control">
+                    <span className="sr-only">Rol de {profile.username}</span>
+                    <select
+                      value={profile.role}
+                      onChange={(event) => void updateRole(profile, event.target.value as Role)}
+                    >
+                      {roles.map((role) => (
+                        <option key={role} value={role}>{roleLabels[role]}</option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <span className={`role-badge role-${profile.role}`}>
+                    {roleLabels[profile.role]}
+                  </span>
+                )}
+              </article>
+            ))}
+            {profiles.length === 0 && (
+              <div className="empty-state">No hay miembros disponibles.</div>
+            )}
+          </div>
+        </section>
+      </main>
+    </div>
   )
+}
+
+function initials(username?: string) {
+  return (username ?? 'M').slice(0, 2).toUpperCase()
 }
 
 export default App
