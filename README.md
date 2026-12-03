@@ -9,6 +9,11 @@ Aplicación multiusuario desplegada en GitHub Pages y conectada a Supabase.
 3. Ejecuta `npm run dev`.
 4. Abre `http://localhost:5173/Mamba/`.
 
+El menú lateral muestra Home, los miembros y el módulo privado autorizado para
+el rol. En el menú de usuario se encuentran la configuración del perfil, el
+tema y el cierre de sesión. El emblema también se usa para la carga y los
+iconos de la aplicación.
+
 ## Base de datos
 
 La migración inicial crea `profiles`, activa RLS y registra automáticamente a cada
