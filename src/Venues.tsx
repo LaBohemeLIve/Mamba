@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './appStyles'
 import { venueStyles as v } from './venuesStyles'
 import { supabase } from './lib/supabase'
+import { Modal } from './Modal'
 
 type Venue = {
   id: string
@@ -57,6 +58,9 @@ export function Venues({ onFeedback }: { onFeedback: (message: string) => void }
   const [sort, setSort] = useState<{ column: SortColumn; ascending: boolean }>({ column: 'name', ascending: true })
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState<Venue | 'new' | null>(null)
+  const [deleting, setDeleting] = useState<Venue | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
@@ -97,11 +101,18 @@ export function Venues({ onFeedback }: { onFeedback: (message: string) => void }
   }
 
   async function remove(venue: Venue) {
-    if (!window.confirm(`¿Eliminar el venue "${venue.name}"? Esta acción no se puede deshacer.`)) return
+    setDeleteBusy(true)
+    setDeleteError('')
     const { error } = await supabase.from('venues').delete().eq('id', venue.id)
-    if (error) return onFeedback('No pudimos eliminar el venue.')
+    if (error) {
+      setDeleteError(`No pudimos eliminar el venue: ${error.message}`)
+      setDeleteBusy(false)
+      return
+    }
     if (venue.logo_file_id) await deleteLogo(venue.logo_file_id)
     if (venues.length === 1 && page > 0) setPage(page - 1)
+    setDeleteBusy(false)
+    setDeleting(null)
     onFeedback('Venue eliminado.')
     refresh()
   }
@@ -132,8 +143,19 @@ export function Venues({ onFeedback }: { onFeedback: (message: string) => void }
           venue={editing === 'new' ? null : editing}
           onCancel={() => setEditing(null)}
           onSaved={(message) => { setEditing(null); onFeedback(message); refresh() }}
-          onError={onFeedback}
         />
+      )}
+      {deleting && (
+        <Modal title="Eliminar venue" onClose={() => setDeleting(null)} busy={deleteBusy}>
+          <div {...stylex.props(v.confirmBody)}>
+            ¿Eliminar el venue <strong>{deleting.name}</strong>? Esta acción no se puede deshacer.
+          </div>
+          {deleteError && <div {...stylex.props(styles.modalError)} role="alert">{deleteError}</div>}
+          <div {...stylex.props(styles.modalActions)}>
+            <button {...stylex.props(styles.button, styles.secondary)} type="button" disabled={deleteBusy} onClick={() => setDeleting(null)}>Cancelar</button>
+            <button {...stylex.props(styles.button, styles.primary)} type="button" disabled={deleteBusy} onClick={() => void remove(deleting)}>{deleteBusy ? 'Eliminando…' : 'Eliminar venue'}</button>
+          </div>
+        </Modal>
       )}
       <div {...stylex.props(v.toolbar)}>
         <input {...stylex.props(v.search)} type="search" value={searchInput} placeholder="Buscar por nombre, ciudad o dirección" aria-label="Buscar venues" onChange={(event) => setSearchInput(event.target.value)} />
@@ -167,7 +189,7 @@ export function Venues({ onFeedback }: { onFeedback: (message: string) => void }
                 <td {...stylex.props(v.td)}>
                   <div {...stylex.props(v.actions)}>
                     <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={() => setEditing(venue)}>Editar</button>
-                    <button {...stylex.props(styles.button, styles.secondary, v.danger)} type="button" onClick={() => void remove(venue)}>Eliminar</button>
+                    <button {...stylex.props(styles.button, styles.secondary, v.danger)} type="button" onClick={() => { setDeleteError(''); setDeleting(venue) }}>Eliminar</button>
                   </div>
                 </td>
               </tr>
@@ -188,11 +210,10 @@ export function Venues({ onFeedback }: { onFeedback: (message: string) => void }
   )
 }
 
-function VenueForm({ venue, onCancel, onSaved, onError }: {
+function VenueForm({ venue, onCancel, onSaved }: {
   venue: Venue | null
   onCancel: () => void
   onSaved: (message: string) => void
-  onError: (message: string) => void
 }) {
   const [name, setName] = useState(venue?.name ?? '')
   const [city, setCity] = useState(venue?.city ?? '')
@@ -200,13 +221,15 @@ function VenueForm({ venue, onCancel, onSaved, onError }: {
   const [file, setFile] = useState<File | null>(null)
   const [removeLogo, setRemoveLogo] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState('')
 
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
 
   function chooseFile(next: File | null) {
-    if (next && !logoTypes.includes(next.type)) return onError('El logo debe ser PNG, JPG, WebP o GIF.')
-    if (next && next.size > maxLogoBytes) return onError('El logo no puede superar 2 MB.')
+    if (next && !logoTypes.includes(next.type)) return setFormError('El logo debe ser PNG, JPG, WebP o GIF.')
+    if (next && next.size > maxLogoBytes) return setFormError('El logo no puede superar 2 MB.')
+    setFormError('')
     setFile(next)
     setRemoveLogo(false)
   }
@@ -214,6 +237,7 @@ function VenueForm({ venue, onCancel, onSaved, onError }: {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSaving(true)
+    setFormError('')
     let newFileId: string | null = null
     try {
       if (file) newFileId = await uploadLogo(file)
@@ -228,7 +252,7 @@ function VenueForm({ venue, onCancel, onSaved, onError }: {
       onSaved(venue ? 'Venue actualizado.' : 'Venue creado.')
     } catch (error) {
       if (newFileId) await deleteLogo(newFileId)
-      onError(error instanceof Error ? error.message : 'No pudimos guardar el venue.')
+      setFormError(error instanceof Error ? error.message : 'No pudimos guardar el venue.')
       setSaving(false)
     }
   }
@@ -236,8 +260,8 @@ function VenueForm({ venue, onCancel, onSaved, onError }: {
   const currentLogo = preview ?? (!removeLogo && venue?.logo_file_id ? logoUrl(venue.logo_file_id) : null)
 
   return (
-    <form {...stylex.props(styles.boxed, v.form)} onSubmit={submit}>
-      <div {...stylex.props(styles.boxedHeading, styles.boxedGroupHeading)}>{venue ? 'Editar venue' : 'Nuevo venue'}</div>
+    <Modal title={venue ? 'Editar venue' : 'Nuevo venue'} onClose={onCancel} busy={saving}>
+    <form onSubmit={submit}>
       <div {...stylex.props(v.formBody)}>
         <label {...stylex.props(v.field, v.fullRow)}>Nombre
           <input value={name} maxLength={120} required autoFocus onChange={(event) => setName(event.target.value)} />
@@ -260,10 +284,12 @@ function VenueForm({ venue, onCancel, onSaved, onError }: {
           <span {...stylex.props(v.hint)}>PNG, JPG, WebP o GIF de hasta 2 MB. Se guarda en Google Drive.</span>
         </div>
       </div>
+      {formError && <div {...stylex.props(styles.modalError)} role="alert">{formError}</div>}
       <div {...stylex.props(v.formActions)}>
         <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={onCancel} disabled={saving}>Cancelar</button>
         <button {...stylex.props(styles.button, styles.primary)} type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
       </div>
     </form>
+    </Modal>
   )
 }

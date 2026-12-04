@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { addDays, formatTime, minutes, positionEvents, todayInAgendaZone, weekStart } from '../src/agenda.ts'
+import { addDays, formatTime, groupEvents, inferEnd, inferSlot, minutes, occupiedRange, todayInAgendaZone, weekStart } from '../src/agenda.ts'
 
 test('la semana comienza el lunes, incluso en cambios de mes y año', () => {
   assert.equal(weekStart('2027-01-03'), '2026-12-28')
@@ -15,13 +15,34 @@ test('los horarios después de medianoche pertenecen al día siguiente del event
   assert.ok(Number.isNaN(minutes('25:00', false)))
 })
 
-test('los eventos simultáneos se ubican en paralelo y los consecutivos reutilizan espacio', () => {
+test('el día siguiente se deduce y los horarios idénticos no son válidos', () => {
+  assert.equal(inferEnd(minutes('22:00', false), '02:00'), 1560)
+  assert.equal(inferEnd(minutes('20:00', false), '23:00'), 1380)
+  assert.ok(Number.isNaN(inferEnd(1320, '22:00')))
+  assert.deepEqual(inferSlot('23:30', '00:30', 1320), { start: 1410, end: 1470 })
+  assert.deepEqual(inferSlot('00:30', '01:30', 1320), { start: 1470, end: 1530 })
+  assert.ok(Number.isNaN(inferSlot('23:00', '23:00', 1320).end))
+})
+
+test('los eventos simultáneos se agrupan en paralelo y los consecutivos por separado', () => {
   const event = (id, start, end) => ({
     id, start_minute: start, end_minute: end, start_date: '2026-12-04',
     name: id, venue_id: 'v', venues: { name: 'Venue' }, agenda_slots: [],
   })
-  const positioned = positionEvents([event('a', 1320, 1560), event('b', 1380, 1500), event('c', 1560, 1620)])
-  assert.deepEqual(positioned.map(({ event: item, lane, lanes }) => [item.id, lane, lanes]), [
-    ['a', 0, 2], ['b', 1, 2], ['c', 0, 1],
-  ])
+  const grouped = groupEvents([event('c', 1560, 1620), event('a', 1320, 1560), event('b', 1380, 1500)])
+  assert.deepEqual(grouped.map((group) => group.map((item) => item.id)), [['a', 'b'], ['c']])
+  assert.deepEqual(groupEvents([]), [])
+})
+
+test('la escala usa solamente shows ocupados y termina al finalizar el último', () => {
+  const event = {
+    agenda_slots: [
+      { start_minute: 1200, end_minute: 1260, show_name: null },
+      { start_minute: 1320, end_minute: 1380, show_name: 'Primer show' },
+      { start_minute: 1500, end_minute: 1560, show_name: 'Último show' },
+    ],
+  }
+  assert.equal(occupiedRange([]), null)
+  assert.equal(occupiedRange([{ agenda_slots: [event.agenda_slots[0]] }]), null)
+  assert.deepEqual(occupiedRange([event]), { start: 1320, end: 1560 })
 })

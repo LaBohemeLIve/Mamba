@@ -84,3 +84,5 @@ input:focus, select:focus {
   border-color: var(--focus);
   box-shadow: 0 0 0 2px var(--focus);
 }
+
+dialog::backdrop { background: rgb(0 0 0 / 60%); }

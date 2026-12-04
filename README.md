@@ -12,7 +12,8 @@ Aplicación multiusuario desplegada en GitHub Pages y conectada a Supabase.
 El menú lateral muestra Home, los miembros y el módulo privado autorizado para
 el rol. En el menú de usuario se encuentran la configuración del perfil, el
 tema y el cierre de sesión. El emblema también se usa para la carga y los
-iconos de la aplicación.
+iconos de la aplicación. Los formularios de creación y edición se abren en
+ventanas modales.
 
 Los estilos de los componentes se definen con StyleX y se compilan mediante el
 plugin de Vite; `src/styles.css` conserva los estilos globales y los temas.
@@ -21,7 +22,11 @@ El módulo Slots es exclusivo de Admin. La agenda usa la hora de
 `America/Argentina/Buenos_Aires` y agrupa cada evento en su fecha de inicio,
 incluso si termina al día siguiente. Los slots se definen manualmente dentro del
 evento y no pueden superponerse; la asignación de shows se incorporará después.
-Los eventos con slots ocupados no se pueden eliminar.
+La agenda presenta los días en filas; solo muestra la escala horaria cuando hay
+shows ocupados. Un horario de fin inferior al inicio se interpreta como el día
+siguiente. El menú del evento permite mover, duplicar, renombrar y administrar
+sus slots. Duplicar conserva los horarios sin copiar shows; vaciar el evento
+desvincula los shows y vaciar slots elimina los slots y sus asignaciones.
 
 ## Base de datos
 

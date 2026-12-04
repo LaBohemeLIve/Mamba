@@ -5,6 +5,7 @@ import { styles } from './appStyles'
 import { supabase } from './lib/supabase'
 import { Venues } from './Venues'
 import { Slots } from './Slots'
+import { Modal } from './Modal'
 
 const roles = ['admin', 'productor', 'asistente', 'artista'] as const
 
@@ -263,6 +264,8 @@ function Dashboard({
   const isAdmin = ownProfile?.role === 'admin'
   const [editing, setEditing] = useState(false)
   const [username, setUsername] = useState('')
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [profileError, setProfileError] = useState('')
   const [section, setSection] = useState('home')
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 640px)').matches)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -298,6 +301,8 @@ function Dashboard({
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setProfileSaving(true)
+    setProfileError('')
     const nextUsername = username.trim()
     const { data, error } = await supabase
       .from('profiles')
@@ -307,12 +312,14 @@ function Dashboard({
       .single()
 
     if (error) {
-      onFeedback(error.message)
+      setProfileError(error.message)
+      setProfileSaving(false)
       return
     }
 
     onProfileUpdated(data)
     onFeedback('Perfil actualizado.')
+    setProfileSaving(false)
     setEditing(false)
   }
 
@@ -478,12 +485,12 @@ function Dashboard({
           <section {...stylex.props(styles.boxed, styles.settingsSection)}>
             <div {...stylex.props(styles.boxedHeading, styles.boxedGroupHeading)}>Perfil</div>
             <div {...stylex.props(styles.settingsContent)}><div><strong>{ownProfile?.username ?? 'Usuario'}</strong><p {...stylex.props(styles.settingsDescription)}>{user.email}</p></div>
-              <button {...stylex.props(styles.button, styles.secondary, styles.settingsButton)} type="button" onClick={() => { if (!editing) setUsername(ownProfile?.username ?? ''); setEditing(!editing) }}>{editing ? 'Cancelar' : 'Editar perfil'}</button>
+              <button {...stylex.props(styles.button, styles.secondary, styles.settingsButton)} type="button" onClick={() => { setUsername(ownProfile?.username ?? ''); setProfileError(''); setEditing(true) }}>Editar perfil</button>
             </div>
           </section>
           {editing && (
-          <form {...stylex.props(styles.boxed, styles.editProfile)} onSubmit={saveProfile}>
-            <div {...stylex.props(styles.boxedHeading, styles.boxedGroupHeading)}>Perfil</div>
+          <Modal title="Editar perfil" onClose={() => setEditing(false)} busy={profileSaving}>
+          <form onSubmit={saveProfile}>
             <div {...stylex.props(styles.boxedContent)}>
               <label {...stylex.props(styles.boxedLabel)}>
                 Nombre de usuario
@@ -493,12 +500,18 @@ function Dashboard({
                   maxLength={30}
                   pattern="[A-Za-z0-9_]+"
                   onChange={(event) => setUsername(event.target.value)}
+                  autoFocus
                   required
                 />
               </label>
-              <button {...stylex.props(styles.button, styles.primary)} type="submit">Guardar cambios</button>
+            </div>
+            {profileError && <div {...stylex.props(styles.modalError)} role="alert">{profileError}</div>}
+            <div {...stylex.props(styles.modalActions)}>
+              <button {...stylex.props(styles.button, styles.secondary)} type="button" disabled={profileSaving} onClick={() => setEditing(false)}>Cancelar</button>
+              <button {...stylex.props(styles.button, styles.primary)} type="submit" disabled={profileSaving}>{profileSaving ? 'Guardando…' : 'Guardar cambios'}</button>
             </div>
           </form>
+          </Modal>
           )}
         </>}
         {section === 'members' && <><div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>ESPACIO DE TRABAJO</div><h1 {...stylex.props(styles.pageTitle)}>Miembros</h1><p {...stylex.props(styles.pageDescription)}>Personas que forman parte de Mamba.</p></div></div>{members}</>}

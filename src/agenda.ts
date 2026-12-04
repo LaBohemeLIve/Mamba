@@ -1,5 +1,4 @@
 export const agendaTimeZone = 'America/Argentina/Buenos_Aires'
-export const pixelsPerHour = 64
 
 export type AgendaSlot = {
   id: string
@@ -54,30 +53,44 @@ export function formatTime(value: number): string {
   return `${String(Math.floor(time / 60)).padStart(2, '0')}:${String(time % 60).padStart(2, '0')}${value >= 1440 ? ' (+1)' : ''}`
 }
 
-export type PositionedEvent = { event: AgendaEvent; lane: number; lanes: number }
+export function inferEnd(start: number, time: string): number {
+  const end = minutes(time, false)
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return NaN
+  const startTime = start % 1440
+  if (end === startTime) return NaN
+  return Math.floor(start / 1440) * 1440 + end + (end < startTime ? 1440 : 0)
+}
 
-export function positionEvents(events: AgendaEvent[]): PositionedEvent[] {
+export function inferSlot(start: string, end: string, eventStart: number): { start: number; end: number } {
+  let slotStart = minutes(start, false)
+  if (slotStart < eventStart) slotStart += 1440
+  return { start: slotStart, end: inferEnd(slotStart, end) }
+}
+
+export function occupiedRange(events: AgendaEvent[]): { start: number; end: number } | null {
+  const occupied = events.flatMap((event) => event.agenda_slots.filter((slot) => slot.show_name !== null))
+  if (!occupied.length) return null
+  return {
+    start: Math.min(...occupied.map((slot) => slot.start_minute)),
+    end: Math.max(...occupied.map((slot) => slot.end_minute)),
+  }
+}
+
+export function groupEvents(events: AgendaEvent[]): AgendaEvent[][] {
   const sorted = [...events].sort((a, b) => a.start_minute - b.start_minute || a.end_minute - b.end_minute || a.id.localeCompare(b.id))
-  const result: PositionedEvent[] = []
-  let group: PositionedEvent[] = []
-  let laneEnds: number[] = []
+  const result: AgendaEvent[][] = []
+  let group: AgendaEvent[] = []
   let groupEnd = -1
 
-  function finishGroup() {
-    for (const item of group) item.lanes = laneEnds.length
-    result.push(...group)
-    group = []
-    laneEnds = []
-  }
-
   for (const event of sorted) {
-    if (group.length && event.start_minute >= groupEnd) finishGroup()
-    let lane = laneEnds.findIndex((end) => end <= event.start_minute)
-    if (lane === -1) lane = laneEnds.length
-    laneEnds[lane] = event.end_minute
+    if (group.length && event.start_minute >= groupEnd) {
+      result.push(group)
+      group = []
+      groupEnd = -1
+    }
     groupEnd = Math.max(groupEnd, event.end_minute)
-    group.push({ event, lane, lanes: 1 })
+    group.push(event)
   }
-  finishGroup()
+  if (group.length) result.push(group)
   return result
 }

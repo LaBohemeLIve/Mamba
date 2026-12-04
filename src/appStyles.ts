@@ -149,6 +149,24 @@ export const styles = stylex.create({
   pageDescription: { margin: 0, color: 'var(--muted)', fontSize: 14 },
   boxed: { borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border)', borderRadius: 12 },
   boxedHeading: { backgroundColor: 'var(--surface)', borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: 'var(--border)', borderRadius: '12px 12px 0 0' },
+  modal: {
+    width: 'min(680px, calc(100% - 32px))', maxWidth: 'none', maxHeight: 'calc(100dvh - 32px)',
+    margin: 'auto', padding: 0, overflowY: 'auto', color: 'var(--fg)', backgroundColor: 'var(--subtle)',
+    borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border)', borderRadius: 14,
+    boxShadow: '0 20px 60px rgb(0 0 0 / 30%)',
+  },
+  modalHeader: {
+    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16,
+    padding: '16px 20px', borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: 'var(--border)',
+  },
+  modalTitle: { margin: 0, fontSize: 17, fontWeight: 600 },
+  modalClose: {
+    width: 32, height: 32, padding: 0, color: 'var(--muted)',
+    backgroundColor: { default: 'transparent', ':hover': 'var(--selection)' },
+    borderWidth: 0, borderRadius: 8, fontSize: 24, lineHeight: 1,
+  },
+  modalActions: { display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '0 16px 16px' },
+  modalError: { margin: '0 16px 16px', color: 'var(--error-fg)', fontSize: 13 },
   moduleSection: { marginBottom: 24 },
   sectionKicker: { marginBottom: 8, color: 'var(--muted)', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em' },
   moduleGrid: { display: 'grid', gridTemplateColumns: { default: 'repeat(auto-fit, minmax(260px, 1fr))', '@media (max-width: 640px)': 'minmax(0, 1fr)' }, gap: 12 },
@@ -176,7 +194,6 @@ export const styles = stylex.create({
   memberSubtitle: { color: 'var(--muted)', fontSize: 12 },
   roleControl: { width: { default: 140, '@media (max-width: 640px)': 118 } },
   roleSelect: { minHeight: 32, fontSize: 13 },
-  editProfile: { marginBottom: 24 },
   settingsSection: { marginBottom: 16 },
   settingsContent: {
     display: 'flex', alignItems: { default: 'center', '@media (max-width: 640px)': 'stretch' },

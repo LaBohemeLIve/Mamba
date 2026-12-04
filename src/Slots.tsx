@@ -3,19 +3,42 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './appStyles'
 import { slotsStyles as s } from './slotsStyles'
 import { supabase } from './lib/supabase'
+import { Modal } from './Modal'
+import { EventActionModal, EventMenu, type EventAction } from './EventActions'
 import {
-  addDays, formatDate, formatTime, minutes, pixelsPerHour, positionEvents, todayInAgendaZone, weekStart,
+  addDays, formatDate, formatTime, groupEvents, inferEnd, inferSlot, minutes, occupiedRange, todayInAgendaZone, weekStart,
   type AgendaEvent, type AgendaSlot,
 } from './agenda'
 
 type Venue = { id: string; name: string }
 type Editor = { date: string; event: AgendaEvent | null }
 
+function ShowRuler({ start, end }: { start: number; end: number }) {
+  const ticks = [start]
+  for (let hour = Math.ceil(start / 60) * 60; hour < end; hour += 60) {
+    if (hour - start >= 30 && end - hour >= 30) ticks.push(hour)
+  }
+  ticks.push(end)
+  return (
+    <div {...stylex.props(s.rulerScroll)} aria-label={`Horario de shows: ${formatTime(start)} a ${formatTime(end)}`}>
+      <div {...stylex.props(s.ruler)} style={{ minWidth: Math.max(320, (end - start) * 80 / 60) }}>
+        {ticks.map((tick, index) => (
+          <span {...stylex.props(s.tick)} key={tick}
+            style={{ left: `${(tick - start) / (end - start) * 100}%`, transform: index === 0 ? 'none' : index === ticks.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)' }}>
+            {formatTime(tick)}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function Slots() {
   const [week, setWeek] = useState(() => weekStart(todayInAgendaZone()))
   const [events, setEvents] = useState<AgendaEvent[]>([])
   const [venues, setVenues] = useState<Venue[]>([])
   const [editing, setEditing] = useState<Editor | null>(null)
+  const [action, setAction] = useState<{ event: AgendaEvent; type: EventAction } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
@@ -54,8 +77,6 @@ export function Slots() {
   }, [week, reload])
 
   const days = Array.from({ length: 7 }, (_, index) => addDays(week, index))
-  const maxHour = Math.max(24, Math.ceil(Math.max(1440, ...events.map((event) => event.end_minute)) / 60))
-  const height = maxHour * pixelsPerHour
   const refresh = () => setReload((value) => value + 1)
 
   return (
@@ -70,8 +91,12 @@ export function Slots() {
       {editing && (
         <EventForm key={`${editing.event?.id ?? 'new'}:${editing.date}`} editor={editing} venues={venues}
           onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); refresh() }} />
+          onSaved={() => { setEditing(null); refresh() }}
+          onDelete={(event) => { setEditing(null); setAction({ event, type: 'delete' }) }} />
       )}
+      {action && <EventActionModal event={action.event} action={action.type}
+        onClose={() => setAction(null)}
+        onDone={(date) => { setAction(null); if (date) setWeek(weekStart(date)); refresh() }} />}
       <div {...stylex.props(s.toolbar)}>
         <div {...stylex.props(s.controls)}>
           <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={() => setWeek(addDays(week, -7))}>Semana anterior</button>
@@ -84,72 +109,74 @@ export function Slots() {
       {error && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">{error}</div>}
       {loading && <div {...stylex.props(s.loading)} role="status">Cargando agenda…</div>}
       {!loading && !error && (
-        <div {...stylex.props(s.scroll)} aria-label="Agenda semanal">
-          <div {...stylex.props(s.calendar)}>
-            <div {...stylex.props(s.header)}>
-              <div />
-              {days.map((day) => (
-                <div {...stylex.props(s.dayHead)} key={day}>
-                  <div {...stylex.props(s.dayName)}>{formatDate(day, { weekday: 'long', day: 'numeric', month: 'short' })}</div>
+        <section {...stylex.props(s.agenda)} aria-label="Agenda semanal">
+          {days.map((day) => {
+            const dayEvents = events.filter((event) => event.start_date === day)
+            const range = occupiedRange(dayEvents)
+            return (
+              <section {...stylex.props(s.day)} key={day} aria-label={formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' })}>
+                <div {...stylex.props(s.dayHead)}>
+                  <div>
+                    <h2 {...stylex.props(s.dayName)}>{formatDate(day, { weekday: 'long' })}</h2>
+                    <div {...stylex.props(s.dayDate)}>{formatDate(day, { day: 'numeric', month: 'long' })}</div>
+                  </div>
                   <button {...stylex.props(styles.button, styles.secondary, s.dayAdd)} type="button"
                     aria-label={`Crear evento para ${formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' })}`}
                     onClick={() => setEditing({ date: day, event: null })}>+ Evento</button>
                 </div>
-              ))}
-            </div>
-            <div {...stylex.props(s.body)}>
-              <div {...stylex.props(s.times)} style={{ height }}>
-                {Array.from({ length: maxHour }, (_, hour) => (
-                  <span {...stylex.props(s.hour)} key={hour} style={{ top: hour * pixelsPerHour }}>{formatTime(hour * 60)}</span>
-                ))}
-              </div>
-              {days.map((day) => (
-                <div {...stylex.props(s.day)} key={day} style={{ height }}>
-                  {positionEvents(events.filter((event) => event.start_date === day)).map(({ event, lane, lanes }) => (
-                    <button {...stylex.props(s.event)} type="button" key={event.id}
-                      style={{
-                        top: event.start_minute * pixelsPerHour / 60,
-                        height: (event.end_minute - event.start_minute) * pixelsPerHour / 60,
-                        left: `${lane * 100 / lanes}%`, width: `${100 / lanes}%`,
-                      }}
-                      aria-label={`${event.name}, ${event.venues.name}, ${formatTime(event.start_minute)} a ${formatTime(event.end_minute)}. Editar evento`}
-                      title={`${event.name} · ${event.venues.name} · ${formatTime(event.start_minute)}–${formatTime(event.end_minute)}`}
-                      onClick={() => setEditing({ date: day, event })}>
-                      {event.agenda_slots.map((slot) => (
-                        <span {...stylex.props(s.slot, Boolean(slot.show_name) && s.occupied)} key={slot.id}
-                          style={{
-                            top: (slot.start_minute - event.start_minute) * pixelsPerHour / 60,
-                            height: (slot.end_minute - slot.start_minute) * pixelsPerHour / 60,
-                          }}
-                          title={`${formatTime(slot.start_minute)}–${formatTime(slot.end_minute)} · ${slot.show_name ?? 'Disponible'}`}>
-                          {slot.show_name ?? 'Disponible'} · {event.name} · {event.venues.name}
-                        </span>
+                <div {...stylex.props(s.dayContent)}>
+                  {!dayEvents.length && <div {...stylex.props(s.available)}>Disponible</div>}
+                  {range && <>
+                    <div {...stylex.props(s.dayRange)}>Horario de shows</div>
+                    <ShowRuler start={range.start} end={range.end} />
+                  </>}
+                  {groupEvents(dayEvents).map((group) => (
+                    <div {...stylex.props(s.eventGroup)} key={group[0].id}>
+                      {group.map((event) => (
+                        <article {...stylex.props(s.event)} key={event.id}>
+                          <span {...stylex.props(s.eventHeader)}>
+                            <button {...stylex.props(s.eventEdit)} type="button"
+                              aria-label={`${event.name}, ${event.venues.name}, ${formatTime(event.start_minute)} a ${formatTime(event.end_minute)}. Editar evento`}
+                              onClick={() => setEditing({ date: day, event })}>
+                              <span {...stylex.props(s.eventTitle)}>{event.name}</span>
+                              <span {...stylex.props(s.eventMeta)}>{event.venues.name} · {formatTime(event.start_minute)} – {formatTime(event.end_minute)}</span>
+                            </button>
+                            <EventMenu event={event} onSelect={(type) => setAction({ event, type })} />
+                          </span>
+                          <span {...stylex.props(s.slotList)}>
+                            {[...event.agenda_slots].sort((a, b) => a.start_minute - b.start_minute).map((slot) => (
+                              <span {...stylex.props(s.slot, Boolean(slot.show_name) && s.occupied)} key={slot.id}>
+                                <span {...stylex.props(s.slotName)}>{slot.show_name ?? 'Disponible'}</span>
+                                <span {...stylex.props(s.slotTime)}>{formatTime(slot.start_minute)} – {formatTime(slot.end_minute)}</span>
+                              </span>
+                            ))}
+                            {!event.agenda_slots.length && <span {...stylex.props(s.noSlots)}>Sin slots definidos</span>}
+                          </span>
+                        </article>
                       ))}
-                      {!event.agenda_slots.some((slot) => slot.start_minute === event.start_minute) &&
-                        <span {...stylex.props(s.eventTitle)}>{event.name} · {event.venues.name}</span>}
-                    </button>
+                    </div>
                   ))}
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
+              </section>
+            )
+          })}
+        </section>
       )}
     </>
   )
 }
 
-type SlotDraft = { key: string; id: string | null; start: string; startNext: boolean; end: string; endNext: boolean; showName: string | null }
+type SlotDraft = { key: string; id: string | null; start: string; end: string; showName: string | null; original: AgendaSlot | null }
 
 function draftSlot(slot: AgendaSlot): SlotDraft {
   return {
-    key: slot.id, id: slot.id, start: formatTime(slot.start_minute).slice(0, 5), startNext: slot.start_minute >= 1440,
-    end: formatTime(slot.end_minute).slice(0, 5), endNext: slot.end_minute >= 1440, showName: slot.show_name,
+    key: slot.id, id: slot.id, start: formatTime(slot.start_minute).slice(0, 5),
+    end: formatTime(slot.end_minute).slice(0, 5), showName: slot.show_name, original: slot,
   }
 }
 
-function EventForm({ editor, venues, onClose, onSaved }: {
-  editor: Editor; venues: Venue[]; onClose: () => void; onSaved: () => void
+function EventForm({ editor, venues, onClose, onSaved, onDelete }: {
+  editor: Editor; venues: Venue[]; onClose: () => void; onSaved: () => void; onDelete: (event: AgendaEvent) => void
 }) {
   const event = editor.event
   const [name, setName] = useState(event?.name ?? '')
@@ -157,7 +184,6 @@ function EventForm({ editor, venues, onClose, onSaved }: {
   const [date, setDate] = useState(editor.date)
   const [start, setStart] = useState(event ? formatTime(event.start_minute).slice(0, 5) : '20:00')
   const [end, setEnd] = useState(event ? formatTime(event.end_minute).slice(0, 5) : '23:00')
-  const [endNext, setEndNext] = useState(event ? event.end_minute >= 1440 : false)
   const [slots, setSlots] = useState<SlotDraft[]>(() => event?.agenda_slots.map(draftSlot) ?? [])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -169,13 +195,18 @@ function EventForm({ editor, venues, onClose, onSaved }: {
   async function save(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault()
     const startMinute = minutes(start, false)
-    const endMinute = minutes(end, endNext)
-    const slotValues = slots.map((slot) => ({
-      id: slot.id, start_minute: minutes(slot.start, slot.startNext), end_minute: minutes(slot.end, slot.endNext),
-    })).sort((a, b) => a.start_minute - b.start_minute)
+    const sameEventTimes = event && startMinute === event.start_minute && end === formatTime(event.end_minute).slice(0, 5)
+    const endMinute = sameEventTimes ? event.end_minute : inferEnd(startMinute, end)
+    const slotValues = slots.map((slot) => {
+      const unchanged = slot.original && sameEventTimes &&
+        slot.start === formatTime(slot.original.start_minute).slice(0, 5) &&
+        slot.end === formatTime(slot.original.end_minute).slice(0, 5)
+      const time = unchanged ? { start: slot.original!.start_minute, end: slot.original!.end_minute } : inferSlot(slot.start, slot.end, startMinute)
+      return { id: slot.id, start_minute: time.start, end_minute: time.end }
+    }).sort((a, b) => a.start_minute - b.start_minute)
     if (!name.trim() || !venue || !date || !Number.isFinite(startMinute) || !Number.isFinite(endMinute) ||
       endMinute <= startMinute) {
-      setError('Completa los datos y elige un horario válido, que termine como máximo al día siguiente.')
+      setError('Completa los datos y elige horarios de inicio y fin diferentes.')
       return
     }
     let previousEnd = startMinute
@@ -201,25 +232,12 @@ function EventForm({ editor, venues, onClose, onSaved }: {
     onSaved()
   }
 
-  async function remove() {
-    if (!event || !window.confirm(`¿Eliminar el evento "${event.name}" y sus slots?`)) return
-    setBusy(true)
-    setError('')
-    const result = await supabase.rpc('delete_agenda_event', { p_id: event.id })
-    if (result.error) {
-      setError(`No se pudo eliminar el evento: ${result.error.message}`)
-      setBusy(false)
-      return
-    }
-    onSaved()
-  }
-
   return (
-    <form {...stylex.props(styles.boxed, s.form)} onSubmit={save}>
-      <div {...stylex.props(styles.boxedHeading, styles.boxedGroupHeading)}>{event ? 'Editar evento' : 'Nuevo evento'}</div>
+    <Modal title={event ? 'Editar evento' : 'Nuevo evento'} onClose={onClose} busy={busy}>
+    <form onSubmit={save}>
       <div {...stylex.props(s.formBody)}>
         <label {...stylex.props(s.field)}>Nombre del evento
-          <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+          <input autoFocus required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label {...stylex.props(s.field)}>Venue
           <select {...stylex.props(s.select)} required value={venue} onChange={(e) => setVenue(e.target.value)}>
@@ -235,21 +253,15 @@ function EventForm({ editor, venues, onClose, onSaved }: {
         <label {...stylex.props(s.field)}>Inicio del evento
           <input type="time" required value={start} onChange={(e) => setStart(e.target.value)} />
         </label>
-        <div {...stylex.props(s.timeFields)}>
-          <label {...stylex.props(s.field)}>Fin del evento
-            <input type="time" required value={end} onChange={(e) => setEnd(e.target.value)} />
-          </label>
-          <label {...stylex.props(s.field)}>Día de fin
-            <select {...stylex.props(s.select)} value={endNext ? 'next' : 'same'} onChange={(e) => setEndNext(e.target.value === 'next')}>
-              <option value="same">Mismo día</option><option value="next">Día siguiente</option>
-            </select>
-          </label>
-        </div>
+        <label {...stylex.props(s.field)}>Fin del evento
+          <input type="time" required value={end} onChange={(e) => setEnd(e.target.value)} />
+        </label>
+        <p {...stylex.props(s.hint, s.full)}>Si el fin es anterior al inicio, corresponde al día siguiente.</p>
         <div {...stylex.props(s.full)}>
           <div {...stylex.props(s.slotsHeading)}>
             <strong>Slots</strong>
             <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={() => setSlots((current) => [...current, {
-              key: crypto.randomUUID(), id: null, start, startNext: false, end, endNext, showName: null,
+              key: crypto.randomUUID(), id: null, start, end, showName: null, original: null,
             }])}>Agregar slot</button>
           </div>
           <p {...stylex.props(s.hint)}>Define cada horario dentro del evento; no pueden superponerse.</p>
@@ -257,26 +269,12 @@ function EventForm({ editor, venues, onClose, onSaved }: {
         <div {...stylex.props(s.slotList, s.full)}>
           {slots.map((slot, index) => (
             <div {...stylex.props(s.slotRow)} key={slot.key}>
-              <div {...stylex.props(s.timeFields)}>
-                <label {...stylex.props(s.field)}>Inicio slot {index + 1}
+              <label {...stylex.props(s.field)}>Inicio slot {index + 1}
                   <input type="time" required disabled={Boolean(slot.showName)} value={slot.start} onChange={(e) => updateSlot(slot.key, { start: e.target.value })} />
-                </label>
-                <label {...stylex.props(s.field)}>Día de inicio
-                  <select {...stylex.props(s.select)} disabled={Boolean(slot.showName)} value={slot.startNext ? 'next' : 'same'} onChange={(e) => updateSlot(slot.key, { startNext: e.target.value === 'next' })}>
-                    <option value="same">Mismo día</option><option value="next">Día siguiente</option>
-                  </select>
-                </label>
-              </div>
-              <div {...stylex.props(s.timeFields)}>
-                <label {...stylex.props(s.field)}>Fin slot {index + 1}
+              </label>
+              <label {...stylex.props(s.field)}>Fin slot {index + 1}
                   <input type="time" required disabled={Boolean(slot.showName)} value={slot.end} onChange={(e) => updateSlot(slot.key, { end: e.target.value })} />
-                </label>
-                <label {...stylex.props(s.field)}>Día de fin
-                  <select {...stylex.props(s.select)} disabled={Boolean(slot.showName)} value={slot.endNext ? 'next' : 'same'} onChange={(e) => updateSlot(slot.key, { endNext: e.target.value === 'next' })}>
-                    <option value="same">Mismo día</option><option value="next">Día siguiente</option>
-                  </select>
-                </label>
-              </div>
+              </label>
               {slot.showName ? <span>Ocupado: {slot.showName}</span> : (
                 <button {...stylex.props(styles.button, styles.secondary)} type="button" aria-label={`Eliminar slot ${index + 1}`}
                   onClick={() => setSlots((current) => current.filter((item) => item.key !== slot.key))}>Quitar</button>
@@ -287,12 +285,13 @@ function EventForm({ editor, venues, onClose, onSaved }: {
       </div>
       {error && <div {...stylex.props(s.error)} role="alert">{error}</div>}
       <div {...stylex.props(s.formActions)}>
-        <div>{event && <button {...stylex.props(styles.button, styles.secondary)} type="button" disabled={busy} onClick={() => void remove()}>Eliminar evento</button>}</div>
+        <div>{event && <button {...stylex.props(styles.button, styles.secondary)} type="button" disabled={busy} onClick={() => onDelete(event)}>Eliminar evento</button>}</div>
         <div {...stylex.props(s.controls)}>
           <button {...stylex.props(styles.button, styles.secondary)} type="button" disabled={busy} onClick={onClose}>Cancelar</button>
           <button {...stylex.props(styles.button, styles.primary)} type="submit" disabled={busy || !venues.length}>{busy ? 'Guardando…' : 'Guardar evento'}</button>
         </div>
       </div>
     </form>
+    </Modal>
   )
 }
