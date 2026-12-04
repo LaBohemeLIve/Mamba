@@ -59,3 +59,18 @@ En Supabase Auth deben estar autorizados:
 
 - `https://labohemelive.github.io/Mamba/`
 - `http://localhost:5173/Mamba/`
+
+## Subidas a Google Drive
+
+Todas las subidas pasan por la Edge Function `drive` (`supabase/functions/drive`),
+solo para Admin, que usa OAuth con la cuenta dueña de las carpetas. Los secretos
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_REFRESH_TOKEN` viven en
+Supabase, nunca en el navegador. Para configurarlos:
+
+```sh
+GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... npm run google:auth
+npm run supabase -- functions deploy drive --use-api --no-verify-jwt
+```
+
+Carpeta de Venues: `1FsSMTL6vHFv2JmW1ahquMCi9YJy2zKbQ` (`DRIVE_VENUES_FOLDER_ID`
+la sobrescribe). Los archivos subidos quedan visibles para cualquiera con el enlace.

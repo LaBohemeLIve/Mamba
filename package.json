@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "supabase": "./scripts/supabase.sh"
+    "supabase": "./scripts/supabase.sh",
+    "google:auth": "node scripts/google-auth.mjs"
   },
   "dependencies": {
     "@stylexjs/stylex": "^0.19.2",
