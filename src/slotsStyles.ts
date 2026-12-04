@@ -1,0 +1,53 @@
+import * as stylex from '@stylexjs/stylex'
+
+export const slotsStyles = stylex.create({
+  toolbar: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16 },
+  controls: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  range: { fontSize: 14, fontWeight: 600 },
+  note: { margin: '0 0 16px', color: 'var(--muted)', fontSize: 12 },
+  scroll: { overflowX: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border)', borderRadius: 12 },
+  calendar: { minWidth: 1120 },
+  header: { display: 'grid', gridTemplateColumns: '58px repeat(7, minmax(0, 1fr))', backgroundColor: 'var(--surface)' },
+  dayHead: { padding: '10px 6px', borderLeftWidth: 1, borderLeftStyle: 'solid', borderLeftColor: 'var(--border)', textAlign: 'center' },
+  dayName: { fontSize: 12, fontWeight: 600, textTransform: 'capitalize' },
+  dayAdd: { marginTop: 6, minHeight: 26, padding: '2px 8px', fontSize: 12 },
+  body: { display: 'grid', gridTemplateColumns: '58px repeat(7, minmax(0, 1fr))', borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: 'var(--border)' },
+  times: { position: 'relative', color: 'var(--muted)', fontSize: 10 },
+  hour: { position: 'absolute', right: 6, transform: 'translateY(-1px)' },
+  day: {
+    position: 'relative', borderLeftWidth: 1, borderLeftStyle: 'solid', borderLeftColor: 'var(--border)',
+    backgroundImage: 'repeating-linear-gradient(to bottom, var(--border) 0px, var(--border) 1px, transparent 1px, transparent 64px)',
+  },
+  event: {
+    position: 'absolute', overflow: 'hidden', padding: 0, textAlign: 'left', color: 'var(--fg)',
+    backgroundColor: 'var(--surface)', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--input-border)',
+    borderRadius: 5, fontSize: 11,
+  },
+  eventTitle: {
+    position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1, overflow: 'hidden',
+    padding: '2px 3px', color: 'var(--fg)', backgroundColor: 'var(--surface)',
+    fontSize: 10, fontWeight: 700, textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+  },
+  slot: {
+    position: 'absolute', left: 0, right: 0, overflow: 'hidden', padding: '1px 3px',
+    color: 'var(--fg)', backgroundColor: 'var(--selection)', fontSize: 10, lineHeight: 1.2,
+    borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: 'var(--border)',
+  },
+  occupied: { color: '#14532d', backgroundColor: '#bbf7d0', borderTopColor: '#86c99b' },
+  loading: { padding: 16, color: 'var(--muted)', fontSize: 14 },
+  form: { marginBottom: 20 },
+  formBody: { display: 'grid', gap: 14, padding: 16, gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', '@media (max-width: 640px)': '1fr' } },
+  full: { gridColumn: '1 / -1' },
+  field: { display: 'block', fontSize: 13, fontWeight: 600 },
+  timeFields: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(110px, 1fr)', gap: 8, alignItems: 'end' },
+  select: { marginTop: 6 },
+  slotsHeading: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  slotRow: {
+    display: 'grid', gridTemplateColumns: { default: '1fr 1fr auto', '@media (max-width: 640px)': '1fr' },
+    gap: 10, alignItems: 'end', padding: 12, backgroundColor: 'var(--surface)', borderRadius: 8,
+  },
+  slotList: { display: 'grid', gap: 8 },
+  hint: { margin: '4px 0 0', color: 'var(--muted)', fontSize: 12 },
+  formActions: { display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, padding: '0 16px 16px' },
+  error: { margin: '0 16px 16px', color: 'var(--error-fg)', fontSize: 13 },
+})

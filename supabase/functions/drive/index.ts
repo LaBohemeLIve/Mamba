@@ -7,7 +7,7 @@ const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 const maxBytes = 2 * 1024 * 1024
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
@@ -52,7 +52,17 @@ async function upload(token: string, folderId: string, file: File) {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': `multipart/related; boundary=${boundary}` },
     body,
   })
-  if (!response.ok) throw new Error('Google Drive rechazó la subida.')
+  if (!response.ok) {
+    let reason = ''
+    try {
+      const body = await response.json()
+      const value = body?.error?.errors?.[0]?.reason
+      if (typeof value === 'string' && /^[a-zA-Z0-9_]+$/.test(value)) reason = `, ${value}`
+    } catch (error) {
+      console.error('No se pudo interpretar el error de Google Drive:', error)
+    }
+    throw new Error(`Google Drive rechazó la subida (HTTP ${response.status}${reason}).`)
+  }
   const { id } = await response.json()
   const permission = await fetch(`https://www.googleapis.com/drive/v3/files/${id}/permissions`, {
     method: 'POST',

@@ -17,6 +17,12 @@ iconos de la aplicación.
 Los estilos de los componentes se definen con StyleX y se compilan mediante el
 plugin de Vite; `src/styles.css` conserva los estilos globales y los temas.
 
+El módulo Slots es exclusivo de Admin. La agenda usa la hora de
+`America/Argentina/Buenos_Aires` y agrupa cada evento en su fecha de inicio,
+incluso si termina al día siguiente. Los slots se definen manualmente dentro del
+evento y no pueden superponerse; la asignación de shows se incorporará después.
+Los eventos con slots ocupados no se pueden eliminar.
+
 ## Base de datos
 
 La migración inicial crea `profiles`, activa RLS y registra automáticamente a cada
