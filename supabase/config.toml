@@ -30,3 +30,6 @@ enable_confirmations = true
 
 [functions.drive]
 verify_jwt = false
+
+[functions.users]
+verify_jwt = false

@@ -9,10 +9,9 @@ import { Modal } from './Modal'
 import { Artists } from './Artists'
 import { Agreements } from './Agreements'
 import { HomeCalendar } from './HomeCalendar'
-
-const roles = ['admin', 'productor', 'asistente', 'artista'] as const
-
-type Role = (typeof roles)[number]
+import { AccountGate } from './AccountGate'
+import { Users } from './Users'
+import { roleLabels, type Role } from './user'
 type Theme = 'dark' | 'light'
 
 type Profile = {
@@ -29,13 +28,6 @@ type RoleModule = {
   slug: string
   name: string
   description: string
-}
-
-const roleLabels: Record<Role, string> = {
-  admin: 'Admin',
-  productor: 'Productor',
-  asistente: 'Asistente',
-  artista: 'Artista',
 }
 
 function MarkIcon({ size }: { size: 'loading' | 'login' | 'header' }) {
@@ -65,17 +57,6 @@ function NavigationIcon({ name }: { name: IconName }) {
   return (
     <svg {...stylex.props(styles.navIcon)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={paths[name]} />
-    </svg>
-  )
-}
-
-function PeopleIcon() {
-  return (
-    <svg {...stylex.props(styles.peopleIcon)} viewBox="0 0 16 16" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M5.5 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm5-1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM8 8.9c-1.8-1.1-5-1.1-6.8 0C.46 9.37 0 10.15 0 11v1.5c0 .28.22.5.5.5H10v-2c0-.75.36-1.4 1-1.85A7 7 0 0 0 8 8.9Zm3.2-.9c-.4 0-.79.07-1.16.2.63.52 1 1.24 1 2.05V13h4.46a.5.5 0 0 0 .5-.5v-.98c0-1.94-2.67-3.52-4.8-3.52Z"
-      />
     </svg>
   )
 }
@@ -121,7 +102,7 @@ function App() {
     return <Login feedback={feedback} onFeedback={setFeedback} />
   }
 
-  return <Workspace key={session.user.id} user={session.user} />
+  return <AccountGate key={session.user.id} session={session}><Workspace user={session.user} /></AccountGate>
 }
 
 function Workspace({ user }: { user: User }) {
@@ -134,7 +115,7 @@ function Workspace({ user }: { user: User }) {
     void supabase
       .from('profiles')
       .select('id, username, role, theme, created_at')
-      .order('created_at', { ascending: true })
+      .eq('id', user.id)
       .then(({ data, error }) => {
         if (!active) return
         if (error) setFeedback(error.message)
@@ -297,7 +278,7 @@ function Dashboard({
   }, [menuOpen])
 
   const navigation = [
-    { id: 'members', label: 'Miembros', icon: 'members' as const },
+    ...(isAdmin ? [{ id: 'users', label: 'Usuarios', icon: 'members' as const }] : []),
     ...(isAdmin ? [{ id: 'agreements', label: 'Acuerdos', icon: 'agreements' as const }] : []),
     ...(isAdmin ? [{ id: 'artists', label: 'Artistas', icon: 'artists' as const }] : []),
     ...(isAdmin ? [{ id: 'slots', label: 'Slots', icon: 'slots' as const }] : []),
@@ -330,27 +311,6 @@ function Dashboard({
     setEditing(false)
   }
 
-  async function updateRole(profile: Profile, role: Role) {
-    if (!isAdmin || profile.id === user.id) return
-
-    const { data, error } = await supabase
-      .rpc('update_profile_role', { target_id: profile.id, target_role: role })
-      .single()
-
-    if (error) {
-      onFeedback(error.message)
-      return
-    }
-
-    if (!isProfile(data)) {
-      onFeedback('Supabase devolvió un perfil inesperado.')
-      return
-    }
-
-    onProfileUpdated(data)
-    onFeedback(`Rol de ${data.username} actualizado a ${roleLabels[role]}.`)
-  }
-
   async function updateTheme(theme: Theme) {
     if (!ownProfile || theme === ownProfile.theme) return
 
@@ -371,43 +331,6 @@ function Dashboard({
     onProfileUpdated(data)
     onFeedback(`Tema ${theme === 'dark' ? 'oscuro' : 'claro'} activado.`)
   }
-
-  const members = (
-    <section {...stylex.props(styles.boxed)}>
-      <div {...stylex.props(styles.boxedHeading, styles.cardHeader)}>
-        <div {...stylex.props(styles.cardTitle)}>
-          <PeopleIcon />
-          <h2 {...stylex.props(styles.cardTitleText)}>Miembros</h2>
-          <span {...stylex.props(styles.counter)}>{profiles.length}</span>
-        </div>
-        <span {...stylex.props(styles.cardDescription)}>
-          {isAdmin ? 'Puedes administrar los roles del equipo.' : 'Integrantes del equipo.'}
-        </span>
-      </div>
-      <div>
-        {profiles.map((profile) => (
-          <article {...stylex.props(styles.memberRow)} key={profile.id}>
-            <div {...stylex.props(styles.avatarBase, styles.memberAvatar)}>{initials(profile.username)}</div>
-            <div {...stylex.props(styles.memberIdentity)}>
-              <strong {...stylex.props(styles.memberName)}>{profile.username}</strong>
-              <span {...stylex.props(styles.memberSubtitle)}>{profile.id === user.id ? 'Tú' : 'Miembro del equipo'}</span>
-            </div>
-            {isAdmin && profile.id !== user.id ? (
-              <label {...stylex.props(styles.roleControl)}>
-                <span {...stylex.props(styles.srOnly)}>Rol de {profile.username}</span>
-                <select {...stylex.props(styles.roleSelect)} value={profile.role} onChange={(event) => void updateRole(profile, event.target.value as Role)}>
-                  {roles.map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
-                </select>
-              </label>
-            ) : (
-              <span {...stylex.props(styles.counter, styles.roleBadge)}>{roleLabels[profile.role]}</span>
-            )}
-          </article>
-        ))}
-        {profiles.length === 0 && <div {...stylex.props(styles.emptyState)}>No hay miembros disponibles.</div>}
-      </div>
-    </section>
-  )
 
   return (
     <div {...stylex.props(styles.dashboardPage)}>
@@ -522,7 +445,10 @@ function Dashboard({
           </Modal>
           )}
         </>}
-        {section === 'members' && <><div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>ESPACIO DE TRABAJO</div><h1 {...stylex.props(styles.pageTitle)}>Miembros</h1><p {...stylex.props(styles.pageDescription)}>Personas que forman parte de Mamba.</p></div></div>{members}</>}
+        {section === 'users' && isAdmin && <Users ownId={user.id} onOwnChanged={(username) => {
+          if (ownProfile) onProfileUpdated({ ...ownProfile, username })
+          void supabase.auth.refreshSession().then(({ error }) => { if (error) onFeedback(`No se pudo actualizar la sesión: ${error.message}`) })
+        }} />}
         {section === 'artists' && isAdmin && <Artists />}
         {section === 'agreements' && isAdmin && <Agreements />}
         {section === 'slots' && isAdmin && <Slots />}
@@ -536,19 +462,6 @@ function Dashboard({
 
 function initials(username?: string) {
   return (username ?? 'M').slice(0, 2).toUpperCase()
-}
-
-function isProfile(value: unknown): value is Profile {
-  if (!value || typeof value !== 'object') return false
-
-  const profile = value as Record<string, unknown>
-  return (
-    typeof profile.id === 'string' &&
-    typeof profile.username === 'string' &&
-    roles.includes(profile.role as Role) &&
-    (profile.theme === 'dark' || profile.theme === 'light') &&
-    typeof profile.created_at === 'string'
-  )
 }
 
 export default App

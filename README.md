@@ -9,11 +9,20 @@ Aplicación multiusuario desplegada en GitHub Pages y conectada a Supabase.
 3. Ejecuta `npm run dev`.
 4. Abre `http://localhost:5173/Mamba/`.
 
-El menú lateral muestra Home, los miembros y el módulo privado autorizado para
-el rol. En el menú de usuario se encuentran la configuración del perfil, el
+El menú lateral muestra Home y los módulos autorizados para el rol. En el
+menú de usuario se encuentran la configuración del perfil, el
 tema y el cierre de sesión. El emblema también se usa para la carga y los
 iconos de la aplicación. Los formularios de creación y edición se abren en
 ventanas modales.
+
+Usuarios es exclusivo de Admin. Permite buscar por nombre o correo, filtrar
+por rol y estado, ordenar y paginar; crear y editar cuentas, bloquearlas,
+desbloquearlas o eliminarlas definitivamente. La cuenta propia no se puede
+bloquear ni eliminar, ni se puede quitar el último administrador activo.
+Las cuentas nuevas deben cambiar su contraseña inicial antes de acceder.
+Después deben iniciar sesión nuevamente; los tokens anteriores ya no permiten
+acceder. Los bloqueos también se aplican a las sesiones existentes en el
+servidor y requieren iniciar sesión otra vez tras desbloquear la cuenta.
 
 En Home, los administradores disponen de un calendario de consulta con vistas
 mensual, semanal y diaria. Muestra los eventos y sus slots con horarios,
@@ -87,6 +96,25 @@ GitHub Actions ejecuta las migraciones antes de construir el frontend. El secret
 `SUPABASE_DB_URL` se configura en **Settings > Secrets and variables > Actions**
 y contiene una conexión al pooler, no una clave de servicio. `SUPABASE_SECRET_KEY`
 no se expone al navegador ni se incluye en el workflow.
+
+### Servicio de usuarios
+
+La Edge Function `users` usa las claves de Supabase disponibles en su entorno;
+la contraseña inicial compartida se configura como secreto `INITIAL_USER_PASSWORD`
+y nunca se incluye en el frontend ni en el repositorio. Antes de desplegar el
+frontend, aplica las migraciones, configura el secreto y despliega la función:
+
+```sh
+npm run supabase -- db push
+read -r -s -p 'Contraseña inicial: ' MAMBA_INITIAL_PASSWORD; printf '\n'
+printf 'INITIAL_USER_PASSWORD=%s\n' "$MAMBA_INITIAL_PASSWORD" | npm run supabase -- secrets set --env-file /dev/stdin
+unset MAMBA_INITIAL_PASSWORD
+npm run supabase -- functions deploy users --use-api --no-verify-jwt
+```
+
+La contraseña compartida es predecible: otra persona podría acceder a una
+cuenta nueva y cambiarla antes de su titular. Es preferible usar invitaciones
+o contraseñas temporales únicas.
 
 ## Despliegue
 
