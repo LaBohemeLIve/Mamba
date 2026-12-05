@@ -19,6 +19,16 @@ const actionLabels: Record<EventAction, string> = {
   delete: 'Eliminar evento',
 }
 
+const actionIcons: Record<EventAction, string> = {
+  move: 'M8 3v4m8-4v4M4 9h16M5 5h14v16H5zM9 15h6m-2-2 2 2-2 2',
+  duplicate: 'M8 8h12v12H8zM4 16V4h12',
+  add_slot: 'M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9ZM12 7v5l3 2M18 3v4m-2-2h4',
+  rename: 'M4 20h4l11-11-4-4L4 16v4ZM13 7l4 4',
+  clear_event: 'M4 4h16v16H4zM8 12h8',
+  clear_slots: 'M4 5h16M4 10h16M4 15h10m3-2 4 4m0-4-4 4',
+  delete: 'M4 7h16M10 3h4m-8 4 1 13h10l1-13M10 11v5m4-5v5',
+}
+
 export function EventMenu({ event, onSelect }: { event: AgendaEvent; onSelect: (action: EventAction) => void }) {
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -92,7 +102,10 @@ export function EventMenu({ event, onSelect }: { event: AgendaEvent; onSelect: (
             <div key={action}>
               {action === 'clear_event' && <div {...stylex.props(s.menuSeparator)} role="separator" />}
               <button {...stylex.props(s.menuItem, action === 'delete' && s.menuDanger)} type="button" role="menuitem"
-                onClick={() => { setPosition(null); trigger.current?.focus(); onSelect(action) }}>{actionLabels[action]}</button>
+                onClick={() => { setPosition(null); trigger.current?.focus(); onSelect(action) }}>
+                <svg {...stylex.props(styles.navIcon)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={actionIcons[action]} /></svg>
+                {actionLabels[action]}
+              </button>
             </div>
           ))}
         </div>,

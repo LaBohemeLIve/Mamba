@@ -135,9 +135,8 @@ export const styles = stylex.create({
   },
   sidebarStatus: { width: 8, height: 8, flex: '0 0 auto', backgroundColor: 'var(--muted)', borderRadius: '50%' },
   dashboardContainer: {
-    width: { default: 'min(1012px, calc(100% - 64px))', '@media (max-width: 640px)': 'calc(100% - 24px)' },
-    minWidth: 0, margin: '0 auto',
-    padding: { default: '40px 0 80px', '@media (max-width: 640px)': '24px 0 80px' },
+    width: '100%', minWidth: 0,
+    padding: { default: '24px 20px 48px', '@media (max-width: 640px)': '16px 12px 40px' },
     gridColumn: { default: 'auto', '@media (max-width: 640px)': '2' },
   },
   pageHeading: {

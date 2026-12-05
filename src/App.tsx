@@ -6,6 +6,7 @@ import { supabase } from './lib/supabase'
 import { Venues } from './Venues'
 import { Slots } from './Slots'
 import { Modal } from './Modal'
+import { Artists } from './Artists'
 
 const roles = ['admin', 'productor', 'asistente', 'artista'] as const
 
@@ -41,7 +42,7 @@ function MarkIcon({ size }: { size: 'loading' | 'login' | 'header' }) {
   )
 }
 
-type IconName = 'home' | 'members' | 'admin' | 'productor' | 'asistente' | 'artista' | 'settings' | 'logout' | 'panel' | 'venues' | 'slots'
+type IconName = 'home' | 'members' | 'admin' | 'productor' | 'asistente' | 'artista' | 'settings' | 'logout' | 'panel' | 'venues' | 'slots' | 'artists'
 
 function NavigationIcon({ name }: { name: IconName }) {
   const paths: Record<IconName, string> = {
@@ -56,6 +57,7 @@ function NavigationIcon({ name }: { name: IconName }) {
     panel: 'M3 4h18v16H3zM9 4v16',
     venues: 'M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
     slots: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 4h2',
+    artists: 'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM5 21v-2a7 7 0 0 1 14 0v2M19 4v5m-2.5-2.5h5',
   }
   return (
     <svg {...stylex.props(styles.navIcon)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -293,6 +295,7 @@ function Dashboard({
 
   const navigation = [
     { id: 'members', label: 'Miembros', icon: 'members' as const },
+    ...(isAdmin ? [{ id: 'artists', label: 'Artistas', icon: 'artists' as const }] : []),
     ...(isAdmin ? [{ id: 'slots', label: 'Slots', icon: 'slots' as const }] : []),
     ...(isAdmin ? [{ id: 'venues', label: 'Venues', icon: 'venues' as const }] : []),
     ...modules.map((module) => ({ id: `module:${module.slug}`, label: module.name, icon: module.role })),
@@ -515,6 +518,7 @@ function Dashboard({
           )}
         </>}
         {section === 'members' && <><div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>ESPACIO DE TRABAJO</div><h1 {...stylex.props(styles.pageTitle)}>Miembros</h1><p {...stylex.props(styles.pageDescription)}>Personas que forman parte de Mamba.</p></div></div>{members}</>}
+        {section === 'artists' && isAdmin && <Artists />}
         {section === 'slots' && isAdmin && <Slots />}
         {section === 'venues' && isAdmin && <Venues onFeedback={onFeedback} />}
         {selectedModule && <><div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>MÓDULO PRIVADO</div><h1 {...stylex.props(styles.pageTitle)}>{selectedModule.name}</h1><p {...stylex.props(styles.pageDescription)}>{selectedModule.description}</p></div></div><div {...stylex.props(styles.boxed, styles.emptyState)}>Este módulo está listo para comenzar su desarrollo.</div></>}

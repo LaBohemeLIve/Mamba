@@ -15,6 +15,10 @@ tema y el cierre de sesión. El emblema también se usa para la carga y los
 iconos de la aplicación. Los formularios de creación y edición se abren en
 ventanas modales.
 
+Artistas es privado de Admin y permite gestionar proyectos, sus contactos,
+géneros, ranking de convocatoria y último caché en pesos argentinos. Los tipos y
+géneros provienen de tablas de referencia; su edición se incorporará después.
+
 Los estilos de los componentes se definen con StyleX y se compilan mediante el
 plugin de Vite; `src/styles.css` conserva los estilos globales y los temas.
 

@@ -47,7 +47,7 @@ export const slotsStyles = stylex.create({
     boxShadow: '0 12px 32px rgb(0 0 0 / 25%)',
   },
   menuItem: {
-    display: 'block', width: '100%', padding: '9px 10px', textAlign: 'left', font: 'inherit', fontSize: 13,
+    display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px', textAlign: 'left', font: 'inherit', fontSize: 13,
     color: 'var(--fg)', backgroundColor: { default: 'transparent', ':hover': 'var(--selection)', ':focus-visible': 'var(--selection)' },
     borderWidth: 0, borderRadius: 6,
   },
