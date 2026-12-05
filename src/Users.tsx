@@ -234,21 +234,21 @@ function UserForm({ user, ownId, onClose, onSaved, onFailure }: {
   }
   return <Modal title={user ? 'Editar usuario' : 'Nuevo usuario'} busy={busy} onClose={onClose}>
     <form onSubmit={save}>
-      <div {...stylex.props(styles.boxedContent)}>
-        <label {...stylex.props(styles.boxedLabel)}>Usuario
+      <div {...stylex.props(v.formBody)}>
+        <label {...stylex.props(v.field, v.fullRow)}>Usuario
           <input required autoFocus minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" value={username} onChange={(event) => setUsername(event.target.value)} />
         </label>
-        <label {...stylex.props(styles.boxedLabel)}>Correo electrónico
+        <label {...stylex.props(v.field, v.fullRow)}>Correo electrónico
           <input type="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
         </label>
-        <label {...stylex.props(styles.boxedLabel)}>Rol
-          <select value={role} disabled={user?.id === ownId} onChange={(event) => {
+        <label {...stylex.props(v.field, v.fullRow)}>Rol
+          <select {...stylex.props(a.select)} value={role} disabled={user?.id === ownId} onChange={(event) => {
             const value = event.target.value
             const selected = roles.find((item) => item === value)
             if (selected) setRole(selected)
           }}>{roles.map((item) => <option key={item} value={item}>{roleLabels[item]}</option>)}</select>
         </label>
-        {!user && <p>La cuenta deberá cambiar su contraseña inicial al ingresar.</p>}
+        {!user && <span {...stylex.props(v.hint, v.fullRow)}>La cuenta deberá cambiar su contraseña inicial al ingresar.</span>}
       </div>
       {error && <div {...stylex.props(styles.modalError)} role="alert">{error}</div>}
       <div {...stylex.props(styles.modalActions)}>
