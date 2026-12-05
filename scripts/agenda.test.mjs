@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { addDays, formatTime, groupEvents, inferEnd, inferSlot, minutes, occupiedRange, todayInAgendaZone, weekStart } from '../src/agenda.ts'
+import { addDays, formatTime, groupEvents, inferEnd, inferSlot, minutes, occupiedRange, reorderSlots, todayInAgendaZone, weekStart } from '../src/agenda.ts'
 
 test('la semana comienza el lunes, incluso en cambios de mes y año', () => {
   assert.equal(weekStart('2027-01-03'), '2026-12-28')
@@ -45,4 +45,20 @@ test('la escala usa solamente shows ocupados y termina al finalizar el último',
   assert.equal(occupiedRange([]), null)
   assert.equal(occupiedRange([{ agenda_slots: [event.agenda_slots[0]] }]), null)
   assert.deepEqual(occupiedRange([event]), { start: 1320, end: 1560 })
+})
+
+test('reordenar conserva cada duración y show, elimina huecos y cruza medianoche', () => {
+  const slots = [
+    { id: 'a', start_minute: 1380, end_minute: 1410, show_name: 'Primer show' },
+    { id: 'b', start_minute: 1440, end_minute: 1500, show_name: null },
+    { id: 'c', start_minute: 1530, end_minute: 1575, show_name: 'Último show' },
+  ]
+  const result = reorderSlots(slots, 'c', 'a')
+  assert.deepEqual(result.map((slot) => [slot.id, slot.start_minute, slot.end_minute, slot.show_name]), [
+    ['c', 1380, 1425, 'Último show'], ['a', 1425, 1455, 'Primer show'], ['b', 1455, 1515, null],
+  ])
+  assert.equal(slots[0].start_minute, 1380)
+  assert.deepEqual(reorderSlots(slots, 'a', 'a'), slots)
+  assert.deepEqual(reorderSlots(slots, 'inexistente', 'a'), slots)
+  assert.deepEqual(reorderSlots([], 'a', 'b'), [])
 })

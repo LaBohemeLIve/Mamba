@@ -26,7 +26,7 @@ export function SlotMenu({ slot, onSelect }: { slot: AgendaSlot; onSelect: (acti
     { value: 'clear', label: 'Vaciar slot', icon: 'M4 4h16v16H4zM8 12h8', disabled: !occupied },
     { value: 'delete', label: 'Eliminar slot', icon: 'M4 7h16M10 3h4m-8 4 1 13h10l1-13M10 11v5m4-5v5', danger: true },
   ]
-  return <ActionMenu label={`Opciones del slot ${formatTime(slot.start_minute)} – ${formatTime(slot.end_minute)}`} actions={actions} onSelect={onSelect} />
+  return <ActionMenu label={`Opciones del slot ${formatTime(slot.start_minute)} – ${formatTime(slot.end_minute)}`} actions={actions} onSelect={onSelect} occupied={occupied} />
 }
 
 export function SlotActionModal({ slot, action, onClose, onDone }: {

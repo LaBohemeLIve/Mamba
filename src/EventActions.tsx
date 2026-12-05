@@ -36,10 +36,11 @@ export function EventMenu({ event, onSelect }: { event: AgendaEvent; onSelect: (
   }))} onSelect={onSelect} />
 }
 
-export function ActionMenu<T extends string>({ label, actions, onSelect }: {
+export function ActionMenu<T extends string>({ label, actions, onSelect, occupied = false }: {
   label: string
   actions: { value: T; label: string; icon: string; danger?: boolean; separator?: boolean; disabled?: boolean }[]
   onSelect: (action: T) => void
+  occupied?: boolean
 }) {
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -102,7 +103,7 @@ export function ActionMenu<T extends string>({ label, actions, onSelect }: {
 
   return (
     <>
-      <button {...stylex.props(s.menuTrigger)} ref={trigger} type="button" aria-label={label}
+      <button {...stylex.props(s.menuTrigger, occupied && s.occupiedMenuTrigger)} ref={trigger} type="button" aria-label={label}
         aria-haspopup="menu" aria-expanded={Boolean(position)} aria-controls={position ? menuId : undefined} onClick={toggle}>⋮</button>
       {position && createPortal(
         <div {...stylex.props(s.eventMenu)} ref={menu} id={menuId} role="menu" aria-label={label}

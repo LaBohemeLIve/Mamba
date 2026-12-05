@@ -76,6 +76,22 @@ export function occupiedRange(events: AgendaEvent[]): { start: number; end: numb
   }
 }
 
+export function reorderSlots(slots: AgendaSlot[], sourceId: string, targetId: string): AgendaSlot[] {
+  const sorted = [...slots].sort((a, b) => a.start_minute - b.start_minute)
+  const from = sorted.findIndex((slot) => slot.id === sourceId)
+  const to = sorted.findIndex((slot) => slot.id === targetId)
+  if (from < 0 || to < 0 || from === to) return sorted
+  const [moved] = sorted.splice(from, 1)
+  sorted.splice(to, 0, moved)
+  let start = Math.min(...slots.map((slot) => slot.start_minute))
+  return sorted.map((slot) => {
+    const end = start + slot.end_minute - slot.start_minute
+    const result = { ...slot, start_minute: start, end_minute: end }
+    start = end
+    return result
+  })
+}
+
 export function groupEvents(events: AgendaEvent[]): AgendaEvent[][] {
   const sorted = [...events].sort((a, b) => a.start_minute - b.start_minute || a.end_minute - b.end_minute || a.id.localeCompare(b.id))
   const result: AgendaEvent[][] = []

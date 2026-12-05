@@ -44,6 +44,9 @@ Cada slot permite asignar un artista, editar el show, vaciarlo o eliminarlo.
 Al guardar se conserva una copia independiente de los términos del acuerdo;
 también pueden definirse términos personalizados solo para ese show. Modificar
 o eliminar un acuerdo del catálogo no altera los shows existentes.
+Los slots de un evento se pueden arrastrar desde el control izquierdo o mover
+con sus botones. Al reordenarlos conservan su duración y su show; se acomodan
+consecutivamente desde el inicio del primer slot, eliminando los espacios entre ellos.
 
 ## Base de datos
 

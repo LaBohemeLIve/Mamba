@@ -1,13 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './appStyles'
 import { slotsStyles as s } from './slotsStyles'
 import { supabase } from './lib/supabase'
 import { Modal } from './Modal'
 import { EventActionModal, EventMenu, type EventAction } from './EventActions'
-import { SlotActionModal, SlotMenu } from './SlotActions'
+import { SlotActionModal } from './SlotActions'
+import { SortableSlots } from './SortableSlots'
 import {
-  addDays, formatDate, formatTime, groupEvents, inferEnd, inferSlot, minutes, occupiedRange, todayInAgendaZone, weekStart,
+  addDays, formatDate, formatTime, groupEvents, inferEnd, inferSlot, minutes, occupiedRange, reorderSlots, todayInAgendaZone, weekStart,
   type AgendaEvent, type AgendaSlot,
 } from './agenda'
 
@@ -44,6 +45,10 @@ export function Slots() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const [reordering, setReordering] = useState(false)
+  const [reorderError, setReorderError] = useState('')
+  const [reorderStatus, setReorderStatus] = useState('')
+  const focusSlot = useRef<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -78,8 +83,36 @@ export function Slots() {
     return () => { active = false }
   }, [week, reload])
 
+  useEffect(() => {
+    if (loading || !focusSlot.current) return
+    const handle = document.querySelector<HTMLButtonElement>(`[data-slot-id="${CSS.escape(focusSlot.current)}"] button`)
+    focusSlot.current = null
+    handle?.focus()
+  }, [events, loading])
+
   const days = Array.from({ length: 7 }, (_, index) => addDays(week, index))
   const refresh = () => setReload((value) => value + 1)
+
+  async function reorder(event: AgendaEvent, sourceId: string, targetId: string) {
+    if (reordering || sourceId === targetId) return
+    const next = reorderSlots(event.agenda_slots, sourceId, targetId)
+    if (!next.some((slot) => slot.id === sourceId) || !next.some((slot) => slot.id === targetId)) return
+    setReordering(true)
+    setReorderError('')
+    setReorderStatus('')
+    const { error: failure } = await supabase.rpc('reorder_agenda_slots', {
+      p_event_id: event.id,
+      p_expected: event.agenda_slots.map((slot) => ({ id: slot.id, start_minute: slot.start_minute, end_minute: slot.end_minute })),
+      p_order: next.map((slot) => slot.id),
+    })
+    if (failure) setReorderError(`No se pudieron reordenar los slots: ${failure.message}`)
+    else {
+      focusSlot.current = sourceId
+      setReorderStatus(`Slots de ${event.name} reordenados.`)
+    }
+    setReordering(false)
+    refresh()
+  }
 
   return (
     <>
@@ -111,6 +144,8 @@ export function Slots() {
       </div>
       <p {...stylex.props(s.note)}>Hora de Buenos Aires · Gris: disponible · Verde: ocupado · (+1): día siguiente</p>
       {error && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">{error}</div>}
+      {reorderError && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">{reorderError}</div>}
+      <div {...stylex.props(styles.srOnly)} role="status">{reordering ? 'Guardando orden de slots…' : reorderStatus}</div>
       {loading && <div {...stylex.props(s.loading)} role="status">Cargando agenda…</div>}
       {!loading && !error && (
         <section {...stylex.props(s.agenda)} aria-label="Agenda semanal">
@@ -147,16 +182,8 @@ export function Slots() {
                             </button>
                             <EventMenu event={event} onSelect={(type) => setAction({ event, type })} />
                           </span>
-                          <span {...stylex.props(s.slotList)}>
-                            {[...event.agenda_slots].sort((a, b) => a.start_minute - b.start_minute).map((slot) => (
-                              <span {...stylex.props(s.slot, Boolean(slot.show_name) && s.occupied)} key={slot.id}>
-                                <span {...stylex.props(s.slotName)}>{slot.show_name ?? 'Disponible'}</span>
-                                <span {...stylex.props(s.slotTime)}>{formatTime(slot.start_minute)} – {formatTime(slot.end_minute)}</span>
-                                <span {...stylex.props(s.slotMenu)}><SlotMenu slot={slot} onSelect={(type) => setSlotAction({ slot, type })} /></span>
-                              </span>
-                            ))}
-                            {!event.agenda_slots.length && <span {...stylex.props(s.noSlots)}>Sin slots definidos</span>}
-                          </span>
+                          <SortableSlots event={event} busy={reordering} onReorder={(item, source, target) => void reorder(item, source, target)}
+                            onAction={(slot, type) => setSlotAction({ slot, type })} />
                         </article>
                       ))}
                     </div>
