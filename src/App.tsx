@@ -8,6 +8,7 @@ import { Slots } from './Slots'
 import { Modal } from './Modal'
 import { Artists } from './Artists'
 import { Agreements } from './Agreements'
+import { HomeCalendar } from './HomeCalendar'
 
 const roles = ['admin', 'productor', 'asistente', 'artista'] as const
 
@@ -459,6 +460,7 @@ function Dashboard({
             <p {...stylex.props(styles.pageDescription)}>Tu espacio de trabajo, todo en un solo lugar.</p>
           </div>
         </div>
+        {isAdmin && <HomeCalendar />}
         <section {...stylex.props(styles.moduleSection)}>
           <div {...stylex.props(styles.sectionKicker)}>TU ESPACIO {ownProfile && `· ${roleLabels[ownProfile.role].toUpperCase()}`}</div>
           <div {...stylex.props(styles.moduleGrid)}>

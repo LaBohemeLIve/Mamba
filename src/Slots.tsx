@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './appStyles'
 import { slotsStyles as s } from './slotsStyles'
 import { supabase } from './lib/supabase'
+import { loadAgenda, type AgendaVenue } from './lib/agendaData'
 import { Modal } from './Modal'
 import { EventActionModal, EventMenu, type EventAction } from './EventActions'
 import { SlotActionModal } from './SlotActions'
@@ -12,7 +13,6 @@ import {
   type AgendaEvent, type AgendaSlot,
 } from './agenda'
 
-type Venue = { id: string; name: string }
 type Editor = { date: string; event: AgendaEvent | null }
 
 function ShowRuler({ start, end }: { start: number; end: number }) {
@@ -38,13 +38,14 @@ function ShowRuler({ start, end }: { start: number; end: number }) {
 export function Slots() {
   const [week, setWeek] = useState(() => weekStart(todayInAgendaZone()))
   const [events, setEvents] = useState<AgendaEvent[]>([])
-  const [venues, setVenues] = useState<Venue[]>([])
+  const [venues, setVenues] = useState<AgendaVenue[]>([])
   const [editing, setEditing] = useState<Editor | null>(null)
   const [action, setAction] = useState<{ event: AgendaEvent; type: EventAction } | null>(null)
   const [slotAction, setSlotAction] = useState<{ slot: AgendaSlot; type: 'add' | 'edit' | 'clear' | 'delete' } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const [loadedWeek, setLoadedWeek] = useState<string | null>(null)
   const [reordering, setReordering] = useState(false)
   const [reorderError, setReorderError] = useState('')
   const [reorderStatus, setReorderStatus] = useState('')
@@ -55,29 +56,16 @@ export function Slots() {
     async function load() {
       setLoading(true)
       setError('')
-      const [eventResult, venueResult] = await Promise.all([
-        supabase.from('agenda_events')
-          .select('id, name, venue_id, start_date, start_minute, end_minute, agenda_slots(id, start_minute, end_minute, show_name)')
-          .gte('start_date', week).lt('start_date', addDays(week, 7)),
-        supabase.from('venues').select('id, name').order('name'),
-      ])
+      const result = await loadAgenda(week, addDays(week, 7))
       if (!active) return
       setLoading(false)
-      if (eventResult.error || venueResult.error) {
-        setEvents([])
-        setVenues([])
-        setError(`No se pudo cargar la agenda: ${(eventResult.error ?? venueResult.error)?.message}`)
+      if (result.error) {
+        setError(result.error)
         return
       }
-      const venuesById = new Map(venueResult.data.map((item) => [item.id, item]))
-      if (eventResult.data.some((item) => !venuesById.has(item.venue_id))) {
-        setEvents([])
-        setVenues([])
-        setError('No se pudieron cargar los venues de la agenda.')
-        return
-      }
-      setEvents(eventResult.data.map((item) => ({ ...item, venues: { name: venuesById.get(item.venue_id)!.name } })))
-      setVenues(venueResult.data)
+      setEvents(result.events)
+      setVenues(result.venues)
+      setLoadedWeek(week)
     }
     void load()
     return () => { active = false }
@@ -91,10 +79,14 @@ export function Slots() {
   }, [events, loading])
 
   const days = Array.from({ length: 7 }, (_, index) => addDays(week, index))
-  const refresh = () => setReload((value) => value + 1)
+  const hasCurrentWeek = loadedWeek === week
+  const refresh = () => {
+    setLoading(true)
+    setReload((value) => value + 1)
+  }
 
   async function reorder(event: AgendaEvent, sourceId: string, targetId: string) {
-    if (reordering || sourceId === targetId) return
+    if (loading || reordering || sourceId === targetId) return
     const next = reorderSlots(event.agenda_slots, sourceId, targetId)
     if (!next.some((slot) => slot.id === sourceId) || !next.some((slot) => slot.id === targetId)) return
     setReordering(true)
@@ -143,12 +135,15 @@ export function Slots() {
         <span {...stylex.props(s.range)}>{formatDate(week, { day: 'numeric', month: 'short' })} – {formatDate(days[6], { day: 'numeric', month: 'short', year: 'numeric' })}</span>
       </div>
       <p {...stylex.props(s.note)}>Hora de Buenos Aires · Gris: disponible · Verde: ocupado · (+1): día siguiente</p>
-      {error && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">{error}</div>}
+      {error && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">
+        {error} {hasCurrentWeek && 'Los datos mostrados pueden estar desactualizados.'}{' '}
+        <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={refresh}>Reintentar</button>
+      </div>}
       {reorderError && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">{reorderError}</div>}
       <div {...stylex.props(styles.srOnly)} role="status">{reordering ? 'Guardando orden de slots…' : reorderStatus}</div>
-      {loading && <div {...stylex.props(s.loading)} role="status">Cargando agenda…</div>}
-      {!loading && !error && (
-        <section {...stylex.props(s.agenda)} aria-label="Agenda semanal">
+      {!hasCurrentWeek && loading && <div {...stylex.props(s.loading)} role="status">Cargando agenda…</div>}
+      {hasCurrentWeek && (
+        <section {...stylex.props(s.agenda)} aria-label="Agenda semanal" aria-busy={loading}>
           {days.map((day) => {
             const dayEvents = events.filter((event) => event.start_date === day)
             const range = occupiedRange(dayEvents)
@@ -182,7 +177,7 @@ export function Slots() {
                             </button>
                             <EventMenu event={event} onSelect={(type) => setAction({ event, type })} />
                           </span>
-                          <SortableSlots event={event} busy={reordering} onReorder={(item, source, target) => void reorder(item, source, target)}
+                          <SortableSlots event={event} busy={loading || reordering} onReorder={(item, source, target) => void reorder(item, source, target)}
                             onAction={(slot, type) => setSlotAction({ slot, type })} />
                         </article>
                       ))}
@@ -208,7 +203,7 @@ function draftSlot(slot: AgendaSlot): SlotDraft {
 }
 
 function EventForm({ editor, venues, onClose, onSaved, onDelete }: {
-  editor: Editor; venues: Venue[]; onClose: () => void; onSaved: () => void; onDelete: (event: AgendaEvent) => void
+  editor: Editor; venues: AgendaVenue[]; onClose: () => void; onSaved: () => void; onDelete: (event: AgendaEvent) => void
 }) {
   const event = editor.event
   const [name, setName] = useState(event?.name ?? '')

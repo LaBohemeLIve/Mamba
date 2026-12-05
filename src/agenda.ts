@@ -37,6 +37,31 @@ export function weekStart(date: string): string {
   return addDays(date, -((day + 6) % 7))
 }
 
+export type CalendarView = 'month' | 'week' | 'day'
+
+export function shiftCalendarDate(date: string, view: CalendarView, direction: number): string {
+  if (view === 'day') return addDays(date, direction)
+  if (view === 'week') return addDays(date, direction * 7)
+  const value = new Date(`${date}T00:00:00Z`)
+  const day = value.getUTCDate()
+  value.setUTCDate(1)
+  value.setUTCMonth(value.getUTCMonth() + direction)
+  const lastDay = new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, 0)).getUTCDate()
+  value.setUTCDate(Math.min(day, lastDay))
+  return value.toISOString().slice(0, 10)
+}
+
+export function calendarRange(date: string, view: CalendarView): { start: string; end: string } {
+  if (view === 'day') return { start: date, end: addDays(date, 1) }
+  if (view === 'week') {
+    const start = weekStart(date)
+    return { start, end: addDays(start, 7) }
+  }
+  const first = `${date.slice(0, 7)}-01`
+  const next = shiftCalendarDate(first, 'month', 1)
+  return { start: weekStart(first), end: addDays(weekStart(addDays(next, -1)), 7) }
+}
+
 export function formatDate(date: string, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat('es-AR', { ...options, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
 }

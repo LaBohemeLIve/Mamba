@@ -15,6 +15,11 @@ tema y el cierre de sesión. El emblema también se usa para la carga y los
 iconos de la aplicación. Los formularios de creación y edición se abren en
 ventanas modales.
 
+En Home, los administradores disponen de un calendario de consulta con vistas
+mensual, semanal y diaria. Muestra los eventos y sus slots con horarios,
+incluidos los disponibles; los eventos que cruzan medianoche se agrupan en su
+fecha de inicio y los horarios del día siguiente se indican con (+1).
+
 Artistas es privado de Admin y permite gestionar proyectos, sus contactos,
 géneros, ranking de convocatoria y último caché en pesos argentinos. Los tipos y
 géneros provienen de tablas de referencia; su edición se incorporará después.
@@ -47,6 +52,9 @@ o eliminar un acuerdo del catálogo no altera los shows existentes.
 Los slots de un evento se pueden arrastrar desde el control izquierdo o mover
 con sus botones. Al reordenarlos conservan su duración y su show; se acomodan
 consecutivamente desde el inicio del primer slot, eliminando los espacios entre ellos.
+Tras una acción, la semana permanece visible mientras se actualizan sus datos;
+si la actualización falla, se advierte que pueden estar desactualizados y se
+ofrece reintentar.
 
 ## Base de datos
 

@@ -1,11 +1,22 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { addDays, formatTime, groupEvents, inferEnd, inferSlot, minutes, occupiedRange, reorderSlots, todayInAgendaZone, weekStart } from '../src/agenda.ts'
+import { addDays, calendarRange, formatTime, groupEvents, inferEnd, inferSlot, minutes, occupiedRange, reorderSlots, shiftCalendarDate, todayInAgendaZone, weekStart } from '../src/agenda.ts'
 
 test('la semana comienza el lunes, incluso en cambios de mes y año', () => {
   assert.equal(weekStart('2027-01-03'), '2026-12-28')
   assert.equal(addDays('2026-12-28', 7), '2027-01-04')
   assert.equal(todayInAgendaZone(new Date('2026-12-04T02:00:00Z')), '2026-12-03')
+})
+
+test('el calendario incluye semanas completas y navega correctamente entre meses y años', () => {
+  assert.deepEqual(calendarRange('2027-01-15', 'month'), { start: '2026-12-28', end: '2027-02-01' })
+  assert.deepEqual(calendarRange('2026-08-15', 'month'), { start: '2026-07-27', end: '2026-09-07' })
+  assert.deepEqual(calendarRange('2027-01-03', 'week'), { start: '2026-12-28', end: '2027-01-04' })
+  assert.deepEqual(calendarRange('2026-12-31', 'day'), { start: '2026-12-31', end: '2027-01-01' })
+  assert.equal(shiftCalendarDate('2028-01-31', 'month', 1), '2028-02-29')
+  assert.equal(shiftCalendarDate('2027-01-31', 'month', 1), '2027-02-28')
+  assert.equal(shiftCalendarDate('2026-12-31', 'month', 1), '2027-01-31')
+  assert.equal(shiftCalendarDate('2027-01-03', 'week', -1), '2026-12-27')
 })
 
 test('los horarios después de medianoche pertenecen al día siguiente del evento', () => {
