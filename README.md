@@ -18,6 +18,15 @@ ventanas modales.
 Artistas es privado de Admin y permite gestionar proyectos, sus contactos,
 géneros, ranking de convocatoria y último caché en pesos argentinos. Los tipos y
 géneros provienen de tablas de referencia; su edición se incorporará después.
+La lista admite búsqueda por proyecto, contacto, teléfono, email o ubicación;
+filtros combinables por tipo, género y ranking; y páginas de 10, 25 o 50 artistas.
+El logo opcional se guarda en Google Drive y se muestra en la lista. Se puede
+reemplazar o quitar al editar; los archivos admitidos son PNG, JPG, WebP y GIF
+de hasta 2 MB.
+
+Acuerdos es privado de Admin. Permite buscar, filtrar, crear, editar y eliminar
+acuerdos para shows, con paginación. Si el sonido no está incluido, se indica
+su costo en pesos argentinos; si está incluido, no se guarda un importe.
 
 Los estilos de los componentes se definen con StyleX y se compilan mediante el
 plugin de Vite; `src/styles.css` conserva los estilos globales y los temas.
@@ -88,4 +97,7 @@ npm run supabase -- functions deploy drive --use-api --no-verify-jwt
 ```
 
 Carpeta de Venues: `1FsSMTL6vHFv2JmW1ahquMCi9YJy2zKbQ` (`DRIVE_VENUES_FOLDER_ID`
-la sobrescribe). Los archivos subidos quedan visibles para cualquiera con el enlace.
+la sobrescribe). Carpeta de Artistas: `1EyuOvWf1wDjnGpuJZzJJjSMI15jTXW9c`
+(`DRIVE_ARTISTS_FOLDER_ID` la sobrescribe). Los archivos subidos quedan visibles
+para cualquiera con el enlace. Al desplegar cambios de la función hay que ejecutar
+el comando `functions deploy` anterior; el workflow de Pages no despliega funciones.

@@ -4,6 +4,7 @@ import { styles } from './appStyles'
 import { venueStyles as v } from './venuesStyles'
 import { supabase } from './lib/supabase'
 import { Modal } from './Modal'
+import { deleteLogo as deleteDriveLogo, logoTypes, logoUrl, maxLogoBytes, uploadLogo as uploadDriveLogo } from './lib/drive'
 
 type Venue = {
   id: string
@@ -18,36 +19,8 @@ type SortColumn = 'name' | 'city' | 'created_at'
 
 const pageSize = 10
 const columns = 'id, name, city, address, logo_file_id, created_at'
-const maxLogoBytes = 2 * 1024 * 1024
-const logoTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
-
-const logoUrl = (fileId: string) => `https://lh3.googleusercontent.com/d/${fileId}=s96`
-
-async function callDrive(body: FormData) {
-  const { data, error } = await supabase.functions.invoke('drive', { body })
-  if (error) {
-    const response = (error as { context?: Response }).context
-    const detail = response ? await response.json().catch(() => null) : null
-    throw new Error(detail?.error ?? 'No se pudo comunicar con Google Drive.')
-  }
-  return data as { fileId?: string }
-}
-
-function driveForm(action: 'upload' | 'delete', extra: Record<string, string | File>) {
-  const form = new FormData()
-  form.set('folder', 'venues')
-  form.set('action', action)
-  Object.entries(extra).forEach(([key, value]) => form.set(key, value))
-  return form
-}
-
-const uploadLogo = async (file: File) => {
-  const { fileId } = await callDrive(driveForm('upload', { file }))
-  if (!fileId) throw new Error('Google Drive no devolvió el archivo.')
-  return fileId
-}
-
-const deleteLogo = (fileId: string) => callDrive(driveForm('delete', { fileId })).catch(() => undefined)
+const uploadLogo = (file: File) => uploadDriveLogo('venues', file)
+const deleteLogo = (fileId: string) => deleteDriveLogo('venues', fileId).catch(() => undefined)
 
 export function Venues({ onFeedback }: { onFeedback: (message: string) => void }) {
   const [venues, setVenues] = useState<Venue[]>([])

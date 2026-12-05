@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const folders: Record<string, string | undefined> = {
   venues: Deno.env.get('DRIVE_VENUES_FOLDER_ID') ?? '1FsSMTL6vHFv2JmW1ahquMCi9YJy2zKbQ',
+  artists: Deno.env.get('DRIVE_ARTISTS_FOLDER_ID') ?? '1EyuOvWf1wDjnGpuJZzJJjSMI15jTXW9c',
 }
 const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 const maxBytes = 2 * 1024 * 1024
@@ -69,7 +70,14 @@ async function upload(token: string, folderId: string, file: File) {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ role: 'reader', type: 'anyone' }),
   })
-  if (!permission.ok) throw new Error('No se pudo habilitar la vista del archivo.')
+  if (!permission.ok) {
+    const cleanup = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!cleanup.ok && cleanup.status !== 404) throw new Error('No se pudo habilitar la vista ni eliminar el archivo subido de Google Drive.')
+    throw new Error('No se pudo habilitar la vista del archivo.')
+  }
   return id as string
 }
 

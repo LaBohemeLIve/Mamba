@@ -1,6 +1,9 @@
 import * as stylex from '@stylexjs/stylex'
 
 export const artistStyles = stylex.create({
+  filters: { display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 12, marginBottom: 16 },
+  filterLabel: { display: 'grid', gap: 5, flex: '1 1 180px', maxWidth: 300, color: 'var(--muted)', fontSize: 12, fontWeight: 600 },
+  pageSizeLabel: { display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' },
   tableWrap: { overflowX: 'auto' },
   table: { width: '100%', minWidth: 850, borderCollapse: 'collapse', fontSize: 14 },
   field: { display: 'block', fontSize: 13, fontWeight: 600 },

@@ -15,8 +15,8 @@ begin
   if type_id is null or genre_id is null then raise exception 'Falta un valor del catálogo.'; end if;
   perform set_config('request.jwt.claim.sub', admin_id::text, true);
   perform set_config('test.admin_id', admin_id::text, true);
-  insert into public.artists (project_name, type_id, genre_id, contact_name, phone, ranking, last_fee)
-  values ('Proyecto de prueba', type_id, genre_id, 'Contacto', '123', 5, 1234.50) returning id into artist_id;
+  insert into public.artists (project_name, type_id, genre_id, contact_name, phone, ranking, last_fee, logo_file_id)
+  values ('Proyecto de prueba', type_id, genre_id, 'Contacto', '123', 5, 1234.50, 'logo-prueba') returning id into artist_id;
   perform set_config('test.artist_id', artist_id::text, true);
 end;
 $$;
@@ -24,11 +24,11 @@ $$;
 set local role authenticated;
 do $$
 begin
-  if not exists (select 1 from public.artists where id = current_setting('test.artist_id')::uuid and ranking = 5 and last_fee = 1234.50) then
+  if not exists (select 1 from public.artists where id = current_setting('test.artist_id')::uuid and ranking = 5 and last_fee = 1234.50 and logo_file_id = 'logo-prueba') then
     raise exception 'Admin no puede leer el artista.';
   end if;
-  update public.artists set project_name = 'Proyecto editado' where id = current_setting('test.artist_id')::uuid;
-  if not exists (select 1 from public.artists where id = current_setting('test.artist_id')::uuid and project_name = 'Proyecto editado') then
+  update public.artists set project_name = 'Proyecto editado', logo_file_id = null where id = current_setting('test.artist_id')::uuid;
+  if not exists (select 1 from public.artists where id = current_setting('test.artist_id')::uuid and project_name = 'Proyecto editado' and logo_file_id is null) then
     raise exception 'Admin no puede editar el artista.';
   end if;
   begin
