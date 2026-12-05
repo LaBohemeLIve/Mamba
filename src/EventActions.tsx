@@ -30,6 +30,17 @@ const actionIcons: Record<EventAction, string> = {
 }
 
 export function EventMenu({ event, onSelect }: { event: AgendaEvent; onSelect: (action: EventAction) => void }) {
+  const actions: EventAction[] = ['move', 'duplicate', 'add_slot', 'rename', 'clear_event', 'clear_slots', 'delete']
+  return <ActionMenu label={`Opciones de ${event.name}`} actions={actions.map((action) => ({
+    value: action, label: actionLabels[action], icon: actionIcons[action], danger: action === 'delete', separator: action === 'clear_event',
+  }))} onSelect={onSelect} />
+}
+
+export function ActionMenu<T extends string>({ label, actions, onSelect }: {
+  label: string
+  actions: { value: T; label: string; icon: string; danger?: boolean; separator?: boolean; disabled?: boolean }[]
+  onSelect: (action: T) => void
+}) {
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -38,7 +49,7 @@ export function EventMenu({ event, onSelect }: { event: AgendaEvent; onSelect: (
 
   useEffect(() => {
     if (!isOpen) return
-    const frame = requestAnimationFrame(() => menu.current?.querySelector<HTMLButtonElement>('button')?.focus())
+    const frame = requestAnimationFrame(() => menu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus())
     function dismiss(event: MouseEvent) {
       if (!menu.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setPosition(null)
     }
@@ -82,29 +93,27 @@ export function EventMenu({ event, onSelect }: { event: AgendaEvent; onSelect: (
     }
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
     event.preventDefault()
-    const items = Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])
+    const items = Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])
     const current = items.findIndex((item) => item === document.activeElement)
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
       : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
     items[next]?.focus()
   }
 
-  const actions: EventAction[] = ['move', 'duplicate', 'add_slot', 'rename', 'clear_event', 'clear_slots', 'delete']
-
   return (
     <>
-      <button {...stylex.props(s.menuTrigger)} ref={trigger} type="button" aria-label={`Opciones de ${event.name}`}
+      <button {...stylex.props(s.menuTrigger)} ref={trigger} type="button" aria-label={label}
         aria-haspopup="menu" aria-expanded={Boolean(position)} aria-controls={position ? menuId : undefined} onClick={toggle}>⋮</button>
       {position && createPortal(
-        <div {...stylex.props(s.eventMenu)} ref={menu} id={menuId} role="menu" aria-label={`Opciones de ${event.name}`}
+        <div {...stylex.props(s.eventMenu)} ref={menu} id={menuId} role="menu" aria-label={label}
           style={{ left: position.left, top: position.top }} onKeyDown={keyboard}>
           {actions.map((action) => (
-            <div key={action}>
-              {action === 'clear_event' && <div {...stylex.props(s.menuSeparator)} role="separator" />}
-              <button {...stylex.props(s.menuItem, action === 'delete' && s.menuDanger)} type="button" role="menuitem"
-                onClick={() => { setPosition(null); trigger.current?.focus(); onSelect(action) }}>
-                <svg {...stylex.props(styles.navIcon)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={actionIcons[action]} /></svg>
-                {actionLabels[action]}
+            <div key={action.value}>
+              {action.separator && <div {...stylex.props(s.menuSeparator)} role="separator" />}
+              <button {...stylex.props(s.menuItem, action.danger && s.menuDanger)} type="button" role="menuitem" disabled={action.disabled}
+                onClick={() => { setPosition(null); trigger.current?.focus(); onSelect(action.value) }}>
+                <svg {...stylex.props(styles.navIcon)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={action.icon} /></svg>
+                {action.label}
               </button>
             </div>
           ))}

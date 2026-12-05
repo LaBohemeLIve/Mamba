@@ -40,6 +40,10 @@ shows ocupados. Un horario de fin inferior al inicio se interpreta como el día
 siguiente. El menú del evento permite mover, duplicar, renombrar y administrar
 sus slots. Duplicar conserva los horarios sin copiar shows; vaciar el evento
 desvincula los shows y vaciar slots elimina los slots y sus asignaciones.
+Cada slot permite asignar un artista, editar el show, vaciarlo o eliminarlo.
+Al guardar se conserva una copia independiente de los términos del acuerdo;
+también pueden definirse términos personalizados solo para ese show. Modificar
+o eliminar un acuerdo del catálogo no altera los shows existentes.
 
 ## Base de datos
 

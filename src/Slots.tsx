@@ -5,6 +5,7 @@ import { slotsStyles as s } from './slotsStyles'
 import { supabase } from './lib/supabase'
 import { Modal } from './Modal'
 import { EventActionModal, EventMenu, type EventAction } from './EventActions'
+import { SlotActionModal, SlotMenu } from './SlotActions'
 import {
   addDays, formatDate, formatTime, groupEvents, inferEnd, inferSlot, minutes, occupiedRange, todayInAgendaZone, weekStart,
   type AgendaEvent, type AgendaSlot,
@@ -39,6 +40,7 @@ export function Slots() {
   const [venues, setVenues] = useState<Venue[]>([])
   const [editing, setEditing] = useState<Editor | null>(null)
   const [action, setAction] = useState<{ event: AgendaEvent; type: EventAction } | null>(null)
+  const [slotAction, setSlotAction] = useState<{ slot: AgendaSlot; type: 'add' | 'edit' | 'clear' | 'delete' } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
@@ -97,6 +99,8 @@ export function Slots() {
       {action && <EventActionModal event={action.event} action={action.type}
         onClose={() => setAction(null)}
         onDone={(date) => { setAction(null); if (date) setWeek(weekStart(date)); refresh() }} />}
+      {slotAction && <SlotActionModal slot={slotAction.slot} action={slotAction.type}
+        onClose={() => setSlotAction(null)} onDone={() => { setSlotAction(null); refresh() }} />}
       <div {...stylex.props(s.toolbar)}>
         <div {...stylex.props(s.controls)}>
           <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={() => setWeek(addDays(week, -7))}>Semana anterior</button>
@@ -148,6 +152,7 @@ export function Slots() {
                               <span {...stylex.props(s.slot, Boolean(slot.show_name) && s.occupied)} key={slot.id}>
                                 <span {...stylex.props(s.slotName)}>{slot.show_name ?? 'Disponible'}</span>
                                 <span {...stylex.props(s.slotTime)}>{formatTime(slot.start_minute)} – {formatTime(slot.end_minute)}</span>
+                                <span {...stylex.props(s.slotMenu)}><SlotMenu slot={slot} onSelect={(type) => setSlotAction({ slot, type })} /></span>
                               </span>
                             ))}
                             {!event.agenda_slots.length && <span {...stylex.props(s.noSlots)}>Sin slots definidos</span>}

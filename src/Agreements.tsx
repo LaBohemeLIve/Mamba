@@ -3,33 +3,16 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './appStyles'
 import { venueStyles as v } from './venuesStyles'
 import { artistStyles as a } from './artistsStyles'
-import { agreementStyles as g } from './agreementsStyles'
+import { AgreementFields } from './AgreementFields'
+import { agreementDraft, agreementTypes, agreementValues, type AgreementTerms } from './agreement'
 import { literalSearchFilter } from './artistSearch'
 import { Modal } from './Modal'
 import { supabase } from './lib/supabase'
 
-const agreementTypes = [
-  { value: 'free', label: 'Gratis' },
-  { value: 'ticket_percentage', label: 'Porcentaje de Entradas' },
-  { value: 'fixed_cost', label: 'Costo Fijo' },
-  { value: 'cache', label: 'Caché' },
-  { value: 'other', label: 'Otro' },
-] as const
-type AgreementType = (typeof agreementTypes)[number]['value']
-type Agreement = {
-  id: string
-  name: string
-  minimum_tickets: number
-  type: AgreementType
-  sound_included: boolean
-  sound_cost: number | null
-  included_consumptions: string | null
-  description: string | null
-  conditions: string | null
-}
+type Agreement = AgreementTerms & { id: string }
 
 const money = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' })
-const typeLabel = (value: AgreementType) => agreementTypes.find((item) => item.value === value)?.label ?? value
+const typeLabel = (value: Agreement['type']) => agreementTypes.find((item) => item.value === value)?.label ?? value
 
 export function Agreements() {
   const [agreements, setAgreements] = useState<Agreement[]>([])
@@ -172,30 +155,19 @@ export function Agreements() {
 function AgreementForm({ agreement, onClose, onSaved }: {
   agreement: Agreement | null; onClose: () => void; onSaved: () => void
 }) {
-  const [name, setName] = useState(agreement?.name ?? '')
-  const [minimum, setMinimum] = useState(agreement?.minimum_tickets.toString() ?? '0')
-  const [type, setType] = useState<string>(agreement?.type ?? '')
-  const [soundIncluded, setSoundIncluded] = useState(agreement?.sound_included ?? false)
-  const [soundCost, setSoundCost] = useState(agreement?.sound_cost?.toString() ?? '')
-  const [consumptions, setConsumptions] = useState(agreement?.included_consumptions ?? '')
-  const [description, setDescription] = useState(agreement?.description ?? '')
-  const [conditions, setConditions] = useState(agreement?.conditions ?? '')
+  const [draft, setDraft] = useState(() => agreementDraft(agreement))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!name.trim() || !type || minimum === '' || (!soundIncluded && soundCost === '')) {
+    if (!draft.name.trim() || !draft.type || draft.minimum === '' || (!draft.soundIncluded && draft.soundCost === '')) {
       setError('Completa los campos obligatorios.')
       return
     }
     setBusy(true)
     setError('')
-    const values = {
-      name: name.trim(), minimum_tickets: Number(minimum), type, sound_included: soundIncluded,
-      sound_cost: soundIncluded ? null : Number(soundCost),
-      included_consumptions: consumptions.trim() || null, description: description.trim() || null, conditions: conditions.trim() || null,
-    }
+    const values = agreementValues(draft)
     const result = agreement
       ? await supabase.from('agreements').update(values).eq('id', agreement.id).select('id').single()
       : await supabase.from('agreements').insert(values).select('id').single()
@@ -206,38 +178,7 @@ function AgreementForm({ agreement, onClose, onSaved }: {
   return <Modal title={agreement ? 'Editar acuerdo' : 'Nuevo acuerdo'} busy={busy} onClose={onClose}>
     <form onSubmit={submit}>
       <div {...stylex.props(v.formBody)}>
-        <label {...stylex.props(a.field, a.full)}>Nombre *
-          <input autoFocus required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label {...stylex.props(a.field)}>Mínimo de entradas *
-          <input type="number" required min={0} max={2147483647} step={1} value={minimum} onChange={(event) => setMinimum(event.target.value)} />
-        </label>
-        <label {...stylex.props(a.field)}>Tipo *
-          <select {...stylex.props(a.select)} required value={type} onChange={(event) => setType(event.target.value)}>
-            <option value="">Selecciona un tipo</option>{agreementTypes.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-          </select>
-        </label>
-        <div {...stylex.props(a.field)}>
-          ¿Costo de sonido incluido?
-          <div {...stylex.props(g.switchRow)}>
-            <button {...stylex.props(g.switch, soundIncluded && g.switchOn)} type="button" role="switch" aria-label="Costo de sonido incluido" aria-checked={soundIncluded} onClick={() => setSoundIncluded(!soundIncluded)}>
-              <span {...stylex.props(g.knob, soundIncluded && g.knobOn)} />
-            </button>
-            <span>{soundIncluded ? 'Sí' : 'No'}</span>
-          </div>
-        </div>
-        {!soundIncluded && <label {...stylex.props(a.field)}>Costo de sonido (ARS) *
-          <input type="number" required min={0} max={9999999999.99} step="0.01" value={soundCost} onChange={(event) => setSoundCost(event.target.value)} />
-        </label>}
-        <label {...stylex.props(a.field, a.full)}>Consumisiones incluidas
-          <textarea {...stylex.props(a.textarea)} value={consumptions} onChange={(event) => setConsumptions(event.target.value)} />
-        </label>
-        <label {...stylex.props(a.field, a.full)}>Descripción del acuerdo
-          <textarea {...stylex.props(a.textarea)} value={description} onChange={(event) => setDescription(event.target.value)} />
-        </label>
-        <label {...stylex.props(a.field, a.full)}>Condiciones
-          <textarea {...stylex.props(a.textarea)} value={conditions} onChange={(event) => setConditions(event.target.value)} />
-        </label>
+        <AgreementFields value={draft} onChange={setDraft} autoFocus nameLabel="Nombre" />
       </div>
       {error && <div {...stylex.props(styles.modalError)} role="alert">{error}</div>}
       <div {...stylex.props(styles.modalActions)}>
