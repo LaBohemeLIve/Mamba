@@ -49,6 +49,22 @@ contacto no elimina su proyecto.
 
 Los contactos importados conservan todos sus campos originales; los datos
 desconocidos de los proyectos importados quedan sin completar.
+La selección múltiple y «seleccionar todos» abarcan solo la página visible;
+al cambiar de página o filtros se limpia la selección. La eliminación solicita
+confirmación y no elimina los artistas vinculados. Las acciones individuales
+están en el menú de tres puntos.
+
+Los teléfonos nuevos o modificados deben contener entre 10 y 12 dígitos, o
+entre 13 y 15 si ya incluyen 549; se permiten espacios, paréntesis, guiones y un
+signo + inicial. Los datos importados sin modificar se conservan aunque tengan
+otro formato. Para WhatsApp se quitan separadores y se antepone literalmente 549
+si no está presente; los números que no cumplen el formato no tienen enlace.
+Esto comprueba la estructura, no que el número exista o tenga WhatsApp.
+Los teléfonos válidos se guardan en formato `+549` seguido de los dígitos, tanto
+para contactos existentes como al crear o editar. Los valores inválidos y los
+campos con varios números que incluyan alguno inválido se conservan intactos;
+en los contactos modificados por la normalización inicial queda una copia de
+los teléfonos anteriores en la base de datos.
 
 Acuerdos es privado de Admin. Permite buscar, filtrar, crear, editar y eliminar
 acuerdos para shows, con paginación. Si el sonido no está incluido, se indica
