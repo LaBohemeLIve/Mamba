@@ -38,6 +38,18 @@ El logo opcional se guarda en Google Drive y se muestra en la lista. Se puede
 reemplazar o quitar al editar; los archivos admitidos son PNG, JPG, WebP y GIF
 de hasta 2 MB.
 
+Contactos es una agenda exclusiva de Admin con categorías Artista y No artista.
+Permite crear, editar, eliminar, buscar y filtrar contactos por categoría o
+etiqueta, y consultar los datos originales importados. Los contactos de artista
+se vinculan a proyectos existentes o crean uno nuevo. La coincidencia automática
+ignora mayúsculas y espacios repetidos; si hay varios proyectos coincidentes,
+el vínculo queda pendiente y se puede seleccionar manualmente. Desde la agenda
+se puede abrir el perfil del proyecto vinculado. Eliminar un
+contacto no elimina su proyecto.
+
+Los contactos importados conservan todos sus campos originales; los datos
+desconocidos de los proyectos importados quedan sin completar.
+
 Acuerdos es privado de Admin. Permite buscar, filtrar, crear, editar y eliminar
 acuerdos para shows, con paginación. Si el sonido no está incluido, se indica
 su costo en pesos argentinos; si está incluido, no se guarda un importe.

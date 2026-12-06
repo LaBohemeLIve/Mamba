@@ -11,6 +11,7 @@ import { Agreements } from './Agreements'
 import { HomeCalendar } from './HomeCalendar'
 import { AccountGate } from './AccountGate'
 import { Users } from './Users'
+import { Contacts } from './Contacts'
 import { roleLabels, type Role } from './user'
 type Theme = 'dark' | 'light'
 
@@ -36,12 +37,13 @@ function MarkIcon({ size }: { size: 'loading' | 'login' | 'header' }) {
   )
 }
 
-type IconName = 'home' | 'members' | 'admin' | 'productor' | 'asistente' | 'artista' | 'settings' | 'logout' | 'panel' | 'venues' | 'slots' | 'artists' | 'agreements'
+type IconName = 'home' | 'members' | 'admin' | 'productor' | 'asistente' | 'artista' | 'settings' | 'logout' | 'panel' | 'venues' | 'slots' | 'artists' | 'agreements' | 'contacts'
 
 function NavigationIcon({ name }: { name: IconName }) {
   const paths: Record<IconName, string> = {
     home: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-7h6v7',
     members: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM17 4a4 4 0 0 1 0 7m4 10v-2a4 4 0 0 0-3-3.87',
+    contacts: 'M5 3h13v18H5zM8 3v18M12 9a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM10 17a4 4 0 0 1 8 0',
     admin: 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11ZM9 12l2 2 4-4',
     productor: 'M4 5h16v14H4zM4 9h16M8 5l2 4m4-4 2 4M8 14h8',
     asistente: 'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 12h8M8 16h6',
@@ -253,6 +255,7 @@ function Dashboard({
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [section, setSection] = useState('home')
+  const [artistToOpen, setArtistToOpen] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 640px)').matches)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -279,6 +282,7 @@ function Dashboard({
 
   const navigation = [
     ...(isAdmin ? [{ id: 'users', label: 'Usuarios', icon: 'members' as const }] : []),
+    ...(isAdmin ? [{ id: 'contacts', label: 'Contactos', icon: 'contacts' as const }] : []),
     ...(isAdmin ? [{ id: 'agreements', label: 'Acuerdos', icon: 'agreements' as const }] : []),
     ...(isAdmin ? [{ id: 'artists', label: 'Artistas', icon: 'artists' as const }] : []),
     ...(isAdmin ? [{ id: 'slots', label: 'Slots', icon: 'slots' as const }] : []),
@@ -366,7 +370,7 @@ function Dashboard({
         <div {...stylex.props(styles.sidebarLabel, collapsed && styles.hiddenLabel)}>ESPACIO DE TRABAJO</div>
         <nav {...stylex.props(styles.sidebarNav)} aria-label="Navegación">
           {[{ id: 'home', label: 'Home', icon: 'home' as const }, ...navigation].map((item) => (
-            <button key={item.id} type="button" {...stylex.props(styles.sidebarLink, section === item.id && styles.sidebarLinkActive)} onClick={() => { setSection(item.id); if (window.matchMedia('(max-width: 640px)').matches) setCollapsed(true) }} aria-label={item.label} aria-current={section === item.id ? 'page' : undefined} title={collapsed ? item.label : undefined}>
+            <button key={item.id} type="button" {...stylex.props(styles.sidebarLink, section === item.id && styles.sidebarLinkActive)} onClick={() => { if (item.id === 'artists') setArtistToOpen(null); setSection(item.id); if (window.matchMedia('(max-width: 640px)').matches) setCollapsed(true) }} aria-label={item.label} aria-current={section === item.id ? 'page' : undefined} title={collapsed ? item.label : undefined}>
               <NavigationIcon name={item.icon} /><span {...stylex.props(collapsed && styles.hidden)}>{item.label}</span>
             </button>
           ))}
@@ -449,7 +453,8 @@ function Dashboard({
           if (ownProfile) onProfileUpdated({ ...ownProfile, username })
           void supabase.auth.refreshSession().then(({ error }) => { if (error) onFeedback(`No se pudo actualizar la sesión: ${error.message}`) })
         }} />}
-        {section === 'artists' && isAdmin && <Artists />}
+        {section === 'artists' && isAdmin && <Artists initialArtistId={artistToOpen} />}
+        {section === 'contacts' && isAdmin && <Contacts onOpenArtist={(id) => { setArtistToOpen(id); setSection('artists') }} />}
         {section === 'agreements' && isAdmin && <Agreements />}
         {section === 'slots' && isAdmin && <Slots />}
         {section === 'venues' && isAdmin && <Venues onFeedback={onFeedback} />}

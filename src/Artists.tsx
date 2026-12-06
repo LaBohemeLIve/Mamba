@@ -12,10 +12,10 @@ type Option = { id: number; name: string }
 type Artist = {
   id: string
   project_name: string
-  type_id: number
-  genre_id: number
-  contact_name: string
-  phone: string
+  type_id: number | null
+  genre_id: number | null
+  contact_name: string | null
+  phone: string | null
   email: string | null
   member_count: number | null
   location: string | null
@@ -34,7 +34,7 @@ const rankingLabels = [
 ]
 const money = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' })
 
-export function Artists() {
+export function Artists({ initialArtistId }: { initialArtistId?: string | null }) {
   const [artists, setArtists] = useState<Artist[]>([])
   const [types, setTypes] = useState<Option[]>([])
   const [genres, setGenres] = useState<Option[]>([])
@@ -55,6 +55,17 @@ export function Artists() {
   const [total, setTotal] = useState(0)
   const [ascending, setAscending] = useState(true)
   const [reload, setReload] = useState(0)
+
+  useEffect(() => {
+    if (!initialArtistId) return
+    let active = true
+    void supabase.from('artists').select('*').eq('id', initialArtistId).maybeSingle().then(({ data, error: failure }) => {
+      if (!active) return
+      if (failure || !data) setNotice(failure ? `No se pudo abrir el artista: ${failure.message}` : 'El artista vinculado ya no existe.')
+      else setEditing(data)
+    })
+    return () => { active = false }
+  }, [initialArtistId])
 
   useEffect(() => {
     if (searchInput.trim() === search) return
@@ -97,7 +108,7 @@ export function Artists() {
   const refresh = () => setReload((value) => value + 1)
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const hasFilters = Boolean(search || typeFilter || genreFilter || rankingFilter)
-  const label = (options: Option[], id: number) => options.find((option) => option.id === id)?.name ?? 'No disponible'
+  const label = (options: Option[], id: number | null) => options.find((option) => option.id === id)?.name ?? 'Sin completar'
 
   async function remove() {
     if (!deleting) return
@@ -186,7 +197,7 @@ export function Artists() {
               <td {...stylex.props(v.td, v.name)}>{artist.project_name}</td>
               <td {...stylex.props(v.td)}>{label(types, artist.type_id)}</td>
               <td {...stylex.props(v.td)}>{label(genres, artist.genre_id)}</td>
-              <td {...stylex.props(v.td)}>{artist.contact_name}<div {...stylex.props(v.muted)}>{artist.phone}</div></td>
+              <td {...stylex.props(v.td)}>{artist.contact_name ?? 'Sin completar'}<div {...stylex.props(v.muted)}>{artist.phone}</div></td>
               <td {...stylex.props(v.td)}>{artist.location ?? '—'}</td>
               <td {...stylex.props(v.td)}>{artist.ranking ? <span {...stylex.props(a.stars)} aria-label={`${artist.ranking} de 5 estrellas: ${rankingLabels[artist.ranking - 1]}`}>{'★'.repeat(artist.ranking)}{'☆'.repeat(5 - artist.ranking)}</span> : '—'}</td>
               <td {...stylex.props(v.td)}>{artist.last_fee === null ? '—' : money.format(artist.last_fee)}</td>
@@ -219,8 +230,8 @@ function ArtistForm({ artist, types, genres, onClose, onSaved }: {
   artist: Artist | null; types: Option[]; genres: Option[]; onClose: () => void; onSaved: (warning: string) => void
 }) {
   const [name, setName] = useState(artist?.project_name ?? '')
-  const [type, setType] = useState(artist ? String(artist.type_id) : '')
-  const [genre, setGenre] = useState(artist ? String(artist.genre_id) : '')
+  const [type, setType] = useState(artist?.type_id?.toString() ?? '')
+  const [genre, setGenre] = useState(artist?.genre_id?.toString() ?? '')
   const [contact, setContact] = useState(artist?.contact_name ?? '')
   const [phone, setPhone] = useState(artist?.phone ?? '')
   const [email, setEmail] = useState(artist?.email ?? '')
@@ -251,7 +262,9 @@ function ArtistForm({ artist, types, genres, onClose, onSaved }: {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (fileError) return
-    if (!name.trim() || !contact.trim() || !phone.trim() || !type || !genre) {
+    if (!name.trim() || ((!artist || artist.contact_name) && !contact.trim())
+      || ((!artist || artist.phone) && !phone.trim()) || ((!artist || artist.type_id) && !type)
+      || ((!artist || artist.genre_id) && !genre)) {
       setError('Completa los campos obligatorios.')
       return
     }
@@ -268,8 +281,8 @@ function ArtistForm({ artist, types, genres, onClose, onSaved }: {
     const previousId = artist?.logo_file_id ?? null
     const logo_file_id = newFileId ?? (removeLogo ? null : previousId)
     const values = {
-      project_name: name.trim(), type_id: Number(type), genre_id: Number(genre),
-      contact_name: contact.trim(), phone: phone.trim(), email: email.trim() || null,
+      project_name: name.trim(), type_id: type ? Number(type) : null, genre_id: genre ? Number(genre) : null,
+      contact_name: contact.trim() || null, phone: phone.trim() || null, email: email.trim() || null,
       member_count: members ? Number(members) : null, location: location.trim() || null,
       ranking: ranking || null, conditions: conditions.trim() || null, last_fee: fee === '' ? null : Number(fee),
       logo_file_id,
@@ -313,21 +326,21 @@ function ArtistForm({ artist, types, genres, onClose, onSaved }: {
         <label {...stylex.props(a.field, a.full)}>Nombre del proyecto *
           <input autoFocus required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
-        <label {...stylex.props(a.field)}>Tipo *
-          <select {...stylex.props(a.select)} required value={type} onChange={(e) => setType(e.target.value)}>
+        <label {...stylex.props(a.field)}>Tipo{(!artist || artist.type_id) ? ' *' : ''}
+          <select {...stylex.props(a.select)} required={!artist || Boolean(artist.type_id)} value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">Selecciona un tipo</option>{types.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
           </select>
         </label>
-        <label {...stylex.props(a.field)}>Género musical *
-          <select {...stylex.props(a.select)} required value={genre} onChange={(e) => setGenre(e.target.value)}>
+        <label {...stylex.props(a.field)}>Género musical{(!artist || artist.genre_id) ? ' *' : ''}
+          <select {...stylex.props(a.select)} required={!artist || Boolean(artist.genre_id)} value={genre} onChange={(e) => setGenre(e.target.value)}>
             <option value="">Selecciona un género</option>{genres.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
           </select>
         </label>
-        <label {...stylex.props(a.field)}>Nombre de contacto *
-          <input required maxLength={120} value={contact} onChange={(e) => setContact(e.target.value)} />
+        <label {...stylex.props(a.field)}>Nombre de contacto{(!artist || artist.contact_name) ? ' *' : ''}
+          <input required={!artist || Boolean(artist.contact_name)} maxLength={120} value={contact} onChange={(e) => setContact(e.target.value)} />
         </label>
-        <label {...stylex.props(a.field)}>Teléfono *
-          <input type="tel" required maxLength={50} value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <label {...stylex.props(a.field)}>Teléfono{(!artist || artist.phone) ? ' *' : ''}
+          <input type="tel" required={!artist || Boolean(artist.phone)} maxLength={50} value={phone} onChange={(e) => setPhone(e.target.value)} />
         </label>
         <label {...stylex.props(a.field)}>Email
           <input type="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
