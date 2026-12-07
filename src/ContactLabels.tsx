@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './appStyles'
 import { venueStyles as v } from './venuesStyles'
@@ -103,15 +103,29 @@ function LabelRow({ item, busy, setBusy, onChanged, onError }: {
   </div>
 }
 
-export function LabelEditor({ labels, onClose, onChanged }: { labels: LabelInfo[]; onClose: () => void; onChanged: () => void }) {
+export function LabelsTab() {
+  const [labels, setLabels] = useState<LabelInfo[]>([])
+  const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  return <Modal title="Editor de etiquetas" busy={busy} onClose={onClose}>
+  const [reload, setReload] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    void supabase.rpc('contact_label_stats').then(({ data, error: failure }) => {
+      if (!active) return
+      if (failure || !Array.isArray(data)) setError(`No se pudieron cargar las etiquetas: ${failure?.message ?? 'respuesta inválida'}`)
+      else { setLabels(data); setError('') }
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [reload])
+
+  return <section {...stylex.props(styles.boxed)} aria-busy={loading || busy}>
     <p {...stylex.props(v.hint)}>Renombrar una etiqueta la actualiza en todos los contactos; si el nombre ya existe, ambas se fusionan. Eliminar una etiqueta la quita de todos los contactos.</p>
-    <LabelRow key={`new-${labels.length}`} item={null} busy={busy} setBusy={setBusy} onChanged={onChanged} onError={setError} />
-    <div {...stylex.props(l.list)}>{labels.map((item) => <LabelRow key={`${item.name}-${item.color}`} item={item} busy={busy} setBusy={setBusy} onChanged={onChanged} onError={setError} />)}
-      {!labels.length && <div>No hay etiquetas.</div>}</div>
+    <LabelRow key={`new-${labels.length}`} item={null} busy={busy || loading} setBusy={setBusy} onChanged={() => setReload((value) => value + 1)} onError={setError} />
+    <div {...stylex.props(l.list)}>{labels.map((item) => <LabelRow key={`${item.name}-${item.color}`} item={item} busy={busy || loading} setBusy={setBusy} onChanged={() => setReload((value) => value + 1)} onError={setError} />)}
+      {!loading && !labels.length && <div>No hay etiquetas.</div>}</div>
     {error && <div {...stylex.props(styles.modalError)} role="alert">{error}</div>}
-    <div {...stylex.props(styles.modalActions)}><button {...stylex.props(styles.button, styles.primary)} type="button" disabled={busy} onClick={onClose}>Cerrar</button></div>
-  </Modal>
+  </section>
 }

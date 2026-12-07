@@ -47,9 +47,13 @@ el vínculo queda pendiente y se puede seleccionar manualmente. Desde la agenda
 se puede abrir el perfil del proyecto vinculado. Eliminar un
 contacto no elimina su proyecto.
 
+Contactos se divide en tres pestañas: Contactos, Etiquetas (editor) y Archivados.
+Archivar un contacto (desde su menú o en masa) lo oculta de las listas sin
+borrarlo; desde Archivados se puede restaurar o eliminar.
+
 Las etiquetas se muestran con colores (los asignados en el editor o uno
 automático por nombre). «Etiquetar seleccionados» agrega o quita etiquetas a
-los contactos marcados, y «Editar etiquetas» permite crear, renombrar
+los contactos marcados, y la pestaña Etiquetas permite crear, renombrar
 (fusionando si el nombre ya existe), recolorear y eliminar etiquetas; eliminar
 una etiqueta la quita de todos los contactos.
 
