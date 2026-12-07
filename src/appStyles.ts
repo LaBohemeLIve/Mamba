@@ -48,6 +48,12 @@ export const styles = stylex.create({
     color: 'var(--fg)', fontWeight: 600, borderColor: 'var(--input-border)',
     backgroundColor: { default: 'var(--surface)', ':hover': 'var(--selection)' },
   },
+  signupLabel: { display: 'block', marginBottom: 18, fontSize: 17, fontWeight: 600, lineHeight: 1.3 },
+  signupText: { margin: '0 0 18px', fontSize: 17, lineHeight: 1.4 },
+  signupInput: { minHeight: 48, minWidth: 0 },
+  signupHint: { display: 'block', marginTop: 6, color: 'var(--muted)', fontSize: 14, fontWeight: 400 },
+  signupButton: { minHeight: 48, fontSize: 17, fontWeight: 600 },
+  passwordRow: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 },
   loginButton: { width: '100%', marginTop: 2 },
   flash: {
     margin: '0 0 16px', padding: '12px 16px', color: 'var(--flash-fg)', backgroundColor: 'var(--flash-bg)',
@@ -101,10 +107,10 @@ export const styles = stylex.create({
   },
   appLayout: {
     display: 'grid', minHeight: 'calc(100vh - 64px)',
-    gridTemplateColumns: { default: '224px minmax(0, 1fr)', '@media (max-width: 640px)': '64px minmax(0, 1fr)' },
+    gridTemplateColumns: { default: '224px minmax(0, 1fr)', '@media (max-width: 640px)': 'minmax(0, 1fr)' },
     position: { default: 'static', '@media (max-width: 640px)': 'relative' },
   },
-  appLayoutCollapsed: { gridTemplateColumns: '64px minmax(0, 1fr)' },
+  appLayoutCollapsed: { gridTemplateColumns: { default: '64px minmax(0, 1fr)', '@media (max-width: 640px)': 'minmax(0, 1fr)' } },
   sidebar: {
     display: 'flex', minWidth: 0, flexDirection: 'column', padding: '24px 12px 16px',
     borderRightWidth: 1, borderRightStyle: 'solid', borderRightColor: 'var(--border)',
@@ -118,6 +124,7 @@ export const styles = stylex.create({
     boxShadow: { default: 'none', '@media (max-width: 640px)': '8px 0 16px rgba(0, 0, 0, 0.12)' },
   },
   sidebarCollapsed: {
+    display: { default: 'flex', '@media (max-width: 640px)': 'none' },
     width: { default: 'auto', '@media (max-width: 640px)': 64 },
     boxShadow: { default: 'none', '@media (max-width: 640px)': 'none' },
   },
@@ -141,7 +148,6 @@ export const styles = stylex.create({
   dashboardContainer: {
     width: '100%', minWidth: 0,
     padding: { default: '24px 20px 48px', '@media (max-width: 640px)': '16px 12px 40px' },
-    gridColumn: { default: 'auto', '@media (max-width: 640px)': '2' },
   },
   pageHeading: {
     display: 'flex', alignItems: { default: 'flex-start', '@media (max-width: 640px)': 'stretch' },

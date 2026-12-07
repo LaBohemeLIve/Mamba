@@ -85,4 +85,8 @@ input:focus, select:focus {
   box-shadow: 0 0 0 2px var(--focus);
 }
 
+@media (max-width: 640px) {
+  input, select, textarea { font-size: 16px; }
+}
+
 dialog::backdrop { background: rgb(0 0 0 / 60%); }

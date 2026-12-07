@@ -207,7 +207,7 @@ function Login({
         <h1 {...stylex.props(styles.loginTitle)}>Inicia sesión en Mamba</h1>
         <form {...stylex.props(styles.loginBox, styles.loginCard)} onSubmit={submit}>
           <label {...stylex.props(styles.loginLabel)}>
-            Teléfono o correo electrónico
+            Tu celular o correo
             <input
               name="email"
               type="text"
@@ -232,7 +232,7 @@ function Login({
           </button>
         </form>
         <div {...stylex.props(styles.loginBox, styles.loginNote)}>
-          ¿Eres artista y es tu primera vez? <button {...stylex.props(styles.button, styles.loginSecondary)} type="button" onClick={() => { onFeedback(''); setSignup(true) }}>Primer acceso</button>
+          ¿Es tu primera vez? <button {...stylex.props(styles.button, styles.loginSecondary)} type="button" onClick={() => { onFeedback(''); setSignup(true) }}>Crear mi cuenta</button>
         </div>
         </>}
       </section>
