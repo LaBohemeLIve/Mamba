@@ -38,6 +38,13 @@ El logo opcional se guarda en Google Drive y se muestra en la lista. Se puede
 reemplazar o quitar al editar; los archivos admitidos son PNG, JPG, WebP y GIF
 de hasta 2 MB.
 
+Salas de ensayo es un módulo exclusivo de Admin con dos pestañas. Salas permite
+crear, editar, eliminar, activar y desactivar salas (nombre, capacidad
+recomendada, descripción opcional y marca de sala de grabación). Horarios
+configura la apertura y el cierre de cada día de la semana, de forma global para
+todas las salas; los días pueden quedar cerrados y, si el cierre es anterior a la
+apertura, la sala cierra al día siguiente dentro de la misma jornada.
+
 Contactos es una agenda exclusiva de Admin con categorías Artista y No artista.
 Permite crear, editar, eliminar, buscar y filtrar contactos por categoría o
 etiqueta, y consultar los datos originales importados. Los contactos de artista

@@ -6,13 +6,6 @@ export const contactStyles = stylex.create({
   iconGroup: { display: 'flex', alignItems: 'center', gap: 6 },
   iconButton: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, minWidth: 36, height: 36, minHeight: 36, padding: 0 },
   buttonIcon: { width: 20, height: 20 },
-  tabs: { display: 'inline-flex', gap: 4, padding: 4, marginBottom: 16, maxWidth: '100%', overflowX: 'auto', borderRadius: 12, backgroundColor: 'var(--selection)' },
-  tab: {
-    padding: '7px 18px', border: 0, borderRadius: 9, font: 'inherit', fontSize: 14, fontWeight: 500, whiteSpace: 'nowrap', cursor: 'pointer',
-    color: 'var(--muted)', backgroundColor: { default: 'transparent', ':hover': 'var(--secondary-hover)' }, boxShadow: 'none',
-    transition: 'background-color 150ms, color 150ms, box-shadow 150ms',
-  },
-  tabActive: { color: 'var(--fg)', fontWeight: 600, backgroundColor: { default: 'var(--subtle)', ':hover': 'var(--subtle)' }, boxShadow: '0 1px 3px rgba(0,0,0,.18)' },
   checkbox: { width: 18, minHeight: 18, height: 18, margin: 0, padding: 0, cursor: 'pointer' },
   phone: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   whatsapp: {
@@ -30,6 +23,6 @@ export const labelStyles = stylex.create({
   nameInput: { flex: '1 1 160px', minWidth: 0 },
   color: { width: 40, height: 32, padding: 0, cursor: 'pointer' },
   count: { minWidth: 70, fontSize: 13, opacity: 0.75 },
-  group: { display: 'flex', flexWrap: 'wrap', gap: 8, margin: '8px 0 16px', padding: 0, border: 0 },
+  group: { display: 'flex', flexWrap: 'wrap', gap: 8, margin: '8px 0 16px', padding: 0, borderWidth: 0, borderStyle: 'none' },
   option: { display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' },
 })

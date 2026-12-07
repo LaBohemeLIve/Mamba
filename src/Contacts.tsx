@@ -8,6 +8,7 @@ import { supabase } from './lib/supabase'
 import { literalSearchFilter } from './artistSearch'
 import { ActionMenu } from './EventActions'
 import { contactStyles as c } from './contactsStyles'
+import { Tabs } from './Tabs'
 import { BulkLabelModal, LabelChips, LabelsTab } from './ContactLabels'
 import type { LabelInfo } from './contactLabels'
 import { splitPhoneEntries, whatsappNumber } from './contactPhone'
@@ -38,10 +39,7 @@ export function Contacts({ onOpenArtist }: { onOpenArtist: (id: string) => void 
     <div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>ADMINISTRACIÓN</div>
       <h1 {...stylex.props(styles.pageTitle)}>Contactos</h1>
       <p {...stylex.props(styles.pageDescription)}>Agenda de contactos y proyectos artísticos.</p></div></div>
-    <div {...stylex.props(c.tabs)} role="tablist" aria-label="Secciones de contactos">
-      {tabs.map((item) => <button key={item.id} {...stylex.props(c.tab, tab === item.id && c.tabActive)} type="button" role="tab" aria-selected={tab === item.id}
-        onClick={() => setTab(item.id)}>{item.label}</button>)}
-    </div>
+    <Tabs label="Secciones de contactos" tabs={tabs} value={tab} onChange={setTab} />
     {tab === 'labels' ? <LabelsTab /> : <ContactList key={tab} archived={tab === 'archived'} onOpenArtist={onOpenArtist} />}
   </>
 }
