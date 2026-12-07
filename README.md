@@ -38,6 +38,14 @@ El logo opcional se guarda en Google Drive y se muestra en la lista. Se puede
 reemplazar o quitar al editar; los archivos admitidos son PNG, JPG, WebP y GIF
 de hasta 2 MB.
 
+Facturación es un módulo exclusivo de Admin con tres pestañas. Artículos y
+Servicios administra lo que se venderá (los artículos piden stock inicial y su
+stock se modifica por separado; los servicios no tienen stock). Medios de Pago
+separa Efectivo, que no se puede eliminar, de los pagos virtuales, que se crean,
+editan y eliminan; todos se pueden activar y desactivar. Registro muestra todas
+las acciones del módulo con el usuario que las realizó; se genera con triggers
+de base de datos y no puede escribirse desde el cliente.
+
 Salas de ensayo es un módulo exclusivo de Admin con dos pestañas. Salas permite
 crear, editar, eliminar, activar y desactivar salas (nombre, capacidad
 recomendada, descripción opcional y marca de sala de grabación). Horarios

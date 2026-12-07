@@ -13,6 +13,7 @@ import { AccountGate } from './AccountGate'
 import { Users } from './Users'
 import { Contacts } from './Contacts'
 import { Rooms } from './Rooms'
+import { Billing } from './Billing'
 import { roleLabels, type Role } from './user'
 type Theme = 'dark' | 'light'
 
@@ -38,12 +39,13 @@ function MarkIcon({ size }: { size: 'loading' | 'login' | 'header' }) {
   )
 }
 
-type IconName = 'home' | 'members' | 'admin' | 'productor' | 'asistente' | 'artista' | 'settings' | 'logout' | 'panel' | 'venues' | 'slots' | 'artists' | 'agreements' | 'contacts' | 'rooms'
+type IconName = 'home' | 'members' | 'admin' | 'productor' | 'asistente' | 'artista' | 'settings' | 'logout' | 'panel' | 'venues' | 'slots' | 'artists' | 'agreements' | 'contacts' | 'rooms' | 'billing'
 
 function NavigationIcon({ name }: { name: IconName }) {
   const paths: Record<IconName, string> = {
     home: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-7h6v7',
     members: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM17 4a4 4 0 0 1 0 7m4 10v-2a4 4 0 0 0-3-3.87',
+    billing: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6',
     rooms: 'M4 4h16v16H4zM9 9v6m6-6v6M6 12h3m6 0h3',
     contacts: 'M5 3h13v18H5zM8 3v18M12 9a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM10 17a4 4 0 0 1 8 0',
     admin: 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11ZM9 12l2 2 4-4',
@@ -286,6 +288,7 @@ function Dashboard({
     ...(isAdmin ? [{ id: 'users', label: 'Usuarios', icon: 'members' as const }] : []),
     ...(isAdmin ? [{ id: 'contacts', label: 'Contactos', icon: 'contacts' as const }] : []),
     ...(isAdmin ? [{ id: 'rooms', label: 'Salas de ensayo', icon: 'rooms' as const }] : []),
+    ...(isAdmin ? [{ id: 'billing', label: 'Facturación', icon: 'billing' as const }] : []),
     ...(isAdmin ? [{ id: 'agreements', label: 'Acuerdos', icon: 'agreements' as const }] : []),
     ...(isAdmin ? [{ id: 'artists', label: 'Artistas', icon: 'artists' as const }] : []),
     ...(isAdmin ? [{ id: 'slots', label: 'Slots', icon: 'slots' as const }] : []),
@@ -459,6 +462,7 @@ function Dashboard({
         {section === 'artists' && isAdmin && <Artists initialArtistId={artistToOpen} />}
         {section === 'contacts' && isAdmin && <Contacts onOpenArtist={(id) => { setArtistToOpen(id); setSection('artists') }} />}
         {section === 'rooms' && isAdmin && <Rooms />}
+        {section === 'billing' && isAdmin && <Billing />}
         {section === 'agreements' && isAdmin && <Agreements />}
         {section === 'slots' && isAdmin && <Slots />}
         {section === 'venues' && isAdmin && <Venues onFeedback={onFeedback} />}
