@@ -15,6 +15,7 @@ import { Contacts } from './Contacts'
 import { Rooms } from './Rooms'
 import { Billing } from './Billing'
 import { Bookings } from './Bookings'
+import { ArtistSignup } from './ArtistSignup'
 import { roleLabels, type Role } from './user'
 type Theme = 'dark' | 'light'
 
@@ -177,6 +178,7 @@ function Login({
   onFeedback: (message: string) => void
 }) {
   const [submitting, setSubmitting] = useState(false)
+  const [signup, setSignup] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -198,6 +200,7 @@ function Login({
         <MarkIcon size="login" />
       </a>
       <section {...stylex.props(styles.loginSection)}>
+        {signup ? <ArtistSignup onBack={() => { setSignup(false) }} onFeedback={onFeedback} /> : <>
         <h1 {...stylex.props(styles.loginTitle)}>Inicia sesión en Mamba</h1>
         <form {...stylex.props(styles.loginBox, styles.loginCard)} onSubmit={submit}>
           <label {...stylex.props(styles.loginLabel)}>
@@ -226,8 +229,9 @@ function Login({
           </button>
         </form>
         <div {...stylex.props(styles.loginBox, styles.loginNote)}>
-          Acceso privado. Si necesitas una cuenta, contacta a un administrador.
+          ¿Eres artista y es tu primera vez? <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={() => { onFeedback(''); setSignup(true) }}>Primer acceso</button>
         </div>
+        </>}
       </section>
       <footer {...stylex.props(styles.loginFooter)}>
         <span>© {new Date().getFullYear()} Mamba</span>

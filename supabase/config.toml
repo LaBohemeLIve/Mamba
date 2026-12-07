@@ -33,3 +33,6 @@ verify_jwt = false
 
 [functions.users]
 verify_jwt = false
+
+[functions.artist-signup]
+verify_jwt = false

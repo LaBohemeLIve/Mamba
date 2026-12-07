@@ -179,6 +179,10 @@ La contraseña compartida es predecible: otra persona podría acceder a una
 cuenta nueva y cambiarla antes de su titular. Es preferible usar invitaciones
 o contraseñas temporales únicas.
 
+### Primer acceso de artistas
+
+El login tiene un botón «Primer acceso». Pide el teléfono, lo normaliza y lo busca en artistas y contactos mediante la Edge Function pública `artist-signup` (con límite de intentos por IP y teléfono). Si el artista existe, confirma datos y crea la contraseña; si solo existe un contacto, pide los datos para crear el artista. Se crea un usuario `artista` enlazado en `profiles.artist_id`. La función no la despliega el workflow: `npm run supabase -- functions deploy artist-signup`.
+
 ## Despliegue
 
 GitHub Actions despliega `main` mediante GitHub Pages. El repositorio necesita las
