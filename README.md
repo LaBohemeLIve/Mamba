@@ -183,6 +183,10 @@ o contraseñas temporales únicas.
 
 El login tiene un botón «Primer acceso». Pide el teléfono, lo normaliza y lo busca en artistas y contactos mediante la Edge Function pública `artist-signup` (con límite de intentos por IP y teléfono). Si el artista existe, confirma datos y crea la contraseña; si solo existe un contacto, pide los datos para crear el artista. Se crea un usuario `artista` enlazado en `profiles.artist_id`, con el nombre del artista como usuario. El ingreso es con teléfono y contraseña (internamente `<teléfono normalizado>@artistas.mamba.app`). Una cuenta puede tener varios proyectos (`artists.owner_id`). Desde «Mis proyectos» el artista los crea, edita y archiva (`archived_at`; RPC `my_artists`, `save_my_artist`, `archive_my_artist`), sin acceso al ranking ni al teléfono. La función no la despliega el workflow: `npm run supabase -- functions deploy artist-signup`.
 
+### Fechas disponibles
+
+Los artistas ven los slots libres de eventos futuros (`available_slots`) y piden tocar con uno de sus proyectos activos (`request_slot`). Cada pedido queda `pending` en `slot_requests` (un pedido pendiente por slot y proyecto; pueden hacer todos los que quieran) y puede cancelarse (`cancel_slot_request`). La revisión en el admin queda pendiente.
+
 ## Despliegue
 
 GitHub Actions despliega `main` mediante GitHub Pages. El repositorio necesita las

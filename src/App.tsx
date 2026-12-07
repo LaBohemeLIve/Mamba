@@ -17,6 +17,7 @@ import { Billing } from './Billing'
 import { Bookings } from './Bookings'
 import { ArtistSignup } from './ArtistSignup'
 import { MyArtist } from './MyArtist'
+import { AvailableDates } from './AvailableDates'
 import { phoneLoginEmail } from './lib/artistSignup'
 import { roleLabels, type Role } from './user'
 type Theme = 'dark' | 'light'
@@ -294,7 +295,7 @@ function Dashboard({
   }, [menuOpen])
 
   const navigation = [
-    ...(ownProfile?.role === 'artista' ? [{ id: 'myartist', label: 'Mis proyectos', icon: 'artista' as const }] : []),
+    ...(ownProfile?.role === 'artista' ? [{ id: 'myartist', label: 'Mis proyectos', icon: 'artista' as const }, { id: 'dates', label: 'Fechas disponibles', icon: 'slots' as const }] : []),
     ...(isAdmin ? [{ id: 'users', label: 'Usuarios', icon: 'members' as const }] : []),
     ...(isAdmin ? [{ id: 'contacts', label: 'Contactos', icon: 'contacts' as const }] : []),
     ...(isAdmin ? [{ id: 'rooms', label: 'Salas de ensayo', icon: 'rooms' as const }] : []),
@@ -466,6 +467,7 @@ function Dashboard({
           </Modal>
           )}
         </>}
+        {section === 'dates' && ownProfile?.role === 'artista' && <AvailableDates />}
         {section === 'myartist' && ownProfile?.role === 'artista' && <MyArtist />}
         {section === 'users' && isAdmin && <Users ownId={user.id} onOwnChanged={(username) => {
           if (ownProfile) onProfileUpdated({ ...ownProfile, username })
