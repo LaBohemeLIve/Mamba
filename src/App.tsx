@@ -16,6 +16,8 @@ import { Rooms } from './Rooms'
 import { Billing } from './Billing'
 import { Bookings } from './Bookings'
 import { ArtistSignup } from './ArtistSignup'
+import { MyArtist } from './MyArtist'
+import { phoneLoginEmail } from './lib/artistSignup'
 import { roleLabels, type Role } from './user'
 type Theme = 'dark' | 'light'
 
@@ -186,7 +188,8 @@ function Login({
     onFeedback('')
 
     const form = new FormData(event.currentTarget)
-    const email = String(form.get('email') ?? '').trim()
+    const identity = String(form.get('email') ?? '').trim()
+    const email = identity.includes('@') ? identity : phoneLoginEmail(identity) ?? identity
     const password = String(form.get('password') ?? '')
     const { error } = await supabase.auth.signInWithPassword({ email, password })
 
@@ -204,10 +207,10 @@ function Login({
         <h1 {...stylex.props(styles.loginTitle)}>Inicia sesión en Mamba</h1>
         <form {...stylex.props(styles.loginBox, styles.loginCard)} onSubmit={submit}>
           <label {...stylex.props(styles.loginLabel)}>
-            Correo electrónico
+            Teléfono o correo electrónico
             <input
               name="email"
-              type="email"
+              type="text"
               autoComplete="username"
               autoCapitalize="none"
               autoCorrect="off"
@@ -229,7 +232,7 @@ function Login({
           </button>
         </form>
         <div {...stylex.props(styles.loginBox, styles.loginNote)}>
-          ¿Eres artista y es tu primera vez? <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={() => { onFeedback(''); setSignup(true) }}>Primer acceso</button>
+          ¿Eres artista y es tu primera vez? <button {...stylex.props(styles.button, styles.loginSecondary)} type="button" onClick={() => { onFeedback(''); setSignup(true) }}>Primer acceso</button>
         </div>
         </>}
       </section>
@@ -291,6 +294,7 @@ function Dashboard({
   }, [menuOpen])
 
   const navigation = [
+    ...(ownProfile?.role === 'artista' ? [{ id: 'myartist', label: 'Mi ficha', icon: 'artista' as const }] : []),
     ...(isAdmin ? [{ id: 'users', label: 'Usuarios', icon: 'members' as const }] : []),
     ...(isAdmin ? [{ id: 'contacts', label: 'Contactos', icon: 'contacts' as const }] : []),
     ...(isAdmin ? [{ id: 'rooms', label: 'Salas de ensayo', icon: 'rooms' as const }] : []),
@@ -462,6 +466,7 @@ function Dashboard({
           </Modal>
           )}
         </>}
+        {section === 'myartist' && ownProfile?.role === 'artista' && <MyArtist />}
         {section === 'users' && isAdmin && <Users ownId={user.id} onOwnChanged={(username) => {
           if (ownProfile) onProfileUpdated({ ...ownProfile, username })
           void supabase.auth.refreshSession().then(({ error }) => { if (error) onFeedback(`No se pudo actualizar la sesión: ${error.message}`) })

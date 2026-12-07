@@ -44,6 +44,10 @@ export const styles = stylex.create({
     color: 'var(--fg)', backgroundColor: { default: 'var(--subtle)', ':hover': 'var(--secondary-hover)' },
     borderColor: 'var(--border)',
   },
+  loginSecondary: {
+    color: 'var(--fg)', fontWeight: 600, borderColor: 'var(--input-border)',
+    backgroundColor: { default: 'var(--surface)', ':hover': 'var(--selection)' },
+  },
   loginButton: { width: '100%', marginTop: 2 },
   flash: {
     margin: '0 0 16px', padding: '12px 16px', color: 'var(--flash-fg)', backgroundColor: 'var(--flash-bg)',

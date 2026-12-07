@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './appStyles'
 import { supabase } from './lib/supabase'
-import { lookupPhone, registerArtist, type SignupLookup } from './lib/artistSignup'
+import { lookupPhone, phoneLoginEmail, registerArtist, type SignupLookup } from './lib/artistSignup'
 
 export function ArtistSignup({ onBack, onFeedback }: { onBack: () => void; onFeedback: (message: string) => void }) {
   const [phone, setPhone] = useState('')
@@ -23,11 +23,10 @@ export function ArtistSignup({ onBack, onFeedback }: { onBack: () => void; onFee
     const text = (name: string) => String(form.get(name) ?? '').trim()
     const password = String(form.get('password') ?? '')
     if (password !== String(form.get('confirm') ?? '')) { setError('Las contraseñas no coinciden.'); return }
-    const email = text('email')
     setBusy(true); setError('')
     try {
       await registerArtist({
-        phone: phone.trim(), email, password,
+        phone: phone.trim(), password,
         ...(lookup?.status === 'contact' ? { project_name: text('project_name'), contact_name: text('contact_name'), type_id: Number(text('type_id')), genre_id: Number(text('genre_id')) } : {}),
       })
     } catch (failure) {
@@ -35,12 +34,12 @@ export function ArtistSignup({ onBack, onFeedback }: { onBack: () => void; onFee
       setBusy(false)
       return
     }
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
-    if (signInError) { onFeedback('Tu cuenta fue creada. Inicia sesión con tu correo y contraseña.'); onBack() }
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email: phoneLoginEmail(phone) ?? '', password })
+    if (signInError) { onFeedback('Tu cuenta fue creada. Inicia sesión con tu teléfono y contraseña.'); onBack() }
   }
 
   const reset = () => { setLookup(null); setError('') }
-  const message = lookup?.status === 'taken' ? 'Este teléfono ya tiene una cuenta. Inicia sesión con tu correo y contraseña.'
+  const message = lookup?.status === 'taken' ? 'Este teléfono ya tiene una cuenta. Inicia sesión con tu teléfono y contraseña.'
     : lookup?.status === 'none' ? 'No encontramos este teléfono. Contacta a un administrador para que te dé acceso.'
       : lookup?.status === 'invalid' ? 'Ingresa un número de teléfono válido, con código de área.' : ''
 
@@ -56,7 +55,7 @@ export function ArtistSignup({ onBack, onFeedback }: { onBack: () => void; onFee
     </form>}
     {lookup && (lookup.status === 'artist' || lookup.status === 'contact') && <form {...stylex.props(styles.loginBox, styles.loginCard)} onSubmit={(event) => void register(event)}>
       {lookup.status === 'artist'
-        ? <div role="status">Encontramos este artista: <strong>{lookup.project_name}</strong>{lookup.contact_name && <>, contacto <strong>{lookup.contact_name}</strong></>}. Si es correcto, completa tu correo y crea una contraseña.</div>
+        ? <div role="status">Encontramos este artista: <strong>{lookup.project_name}</strong>{lookup.contact_name && <>, contacto <strong>{lookup.contact_name}</strong></>}. Si es correcto, crea una contraseña. Con ella ingresarás usando tu teléfono.</div>
         : <div role="status">Encontramos tu contacto pero todavía no tienes un artista. Completa los datos para crearlo.</div>}
       {lookup.status === 'contact' && <>
         <label {...stylex.props(styles.loginLabel)}>Nombre del artista o banda
@@ -68,18 +67,16 @@ export function ArtistSignup({ onBack, onFeedback }: { onBack: () => void; onFee
         <label {...stylex.props(styles.loginLabel)}>Género
           <select name="genre_id" required defaultValue=""><option value="" disabled>Selecciona</option>{lookup.genres.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       </>}
-      <label {...stylex.props(styles.loginLabel)}>Correo electrónico
-        <input name="email" type="email" autoComplete="username" autoCapitalize="none" required maxLength={254} /></label>
       <label {...stylex.props(styles.loginLabel)}>Contraseña (mínimo 8 caracteres)
         <input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={72} /></label>
       <label {...stylex.props(styles.loginLabel)}>Repite la contraseña
         <input name="confirm" type="password" autoComplete="new-password" required minLength={8} maxLength={72} /></label>
       {error && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">{error}</div>}
       <button {...stylex.props(styles.button, styles.primary, styles.loginButton)} type="submit" disabled={busy}>{busy ? 'Creando cuenta…' : 'Crear cuenta'}</button>
-      <button {...stylex.props(styles.button, styles.secondary, styles.loginButton)} type="button" disabled={busy} onClick={reset}>No soy yo / cambiar teléfono</button>
+      <button {...stylex.props(styles.button, styles.loginSecondary, styles.loginButton)} type="button" disabled={busy} onClick={reset}>Usar otro teléfono</button>
     </form>}
     <div {...stylex.props(styles.loginBox, styles.loginNote)}>
-      ¿Ya tienes cuenta? <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={onBack}>Volver a iniciar sesión</button>
+      ¿Ya tienes cuenta? <button {...stylex.props(styles.button, styles.loginSecondary)} type="button" onClick={onBack}>Volver a iniciar sesión</button>
     </div>
   </>
 }

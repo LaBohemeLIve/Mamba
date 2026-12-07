@@ -37,3 +37,24 @@ begin
     or public.signup_rate_limit('t', 2, interval '1 hour') then raise exception 'rate limit falla'; end if;
 end;
 $$;
+
+do $$
+declare
+  uid uuid; aid uuid; tid bigint; gid bigint; mine jsonb;
+begin
+  select id into uid from public.profiles where role = 'admin' and artist_id is null limit 1;
+  select id into tid from public.artist_types limit 1;
+  select id into gid from public.music_genres limit 1;
+  insert into public.artists (project_name, contact_name, type_id, genre_id, phone, ranking) values ('Ñandú Rock!', 'Eva', tid, gid, '011 5555-7777', 4) returning id into aid;
+  perform public.complete_artist_signup(uid, '1155557777', null, null, null, null, null);
+  if (select username from public.profiles where id = uid) <> 'Nandu_Rock' then raise exception 'username: %', (select username from public.profiles where id = uid); end if;
+
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', uid)::text, true);
+  mine := public.my_artist();
+  if mine ->> 'project_name' <> 'Ñandú Rock!' or mine ? 'ranking' then raise exception 'my_artist: %', mine; end if;
+  perform public.update_my_artist('Nuevo Nombre', tid, gid, 'Eva', '', 5, 'Rosario', '', 100);
+  if not exists (select 1 from public.artists where id = aid and project_name = 'Nuevo Nombre' and ranking = 4 and member_count = 5 and email is null and phone = '+5491155557777' or id = aid and project_name = 'Nuevo Nombre' and ranking = 4 and member_count = 5 and email is null and phone = '011 5555-7777')
+    then raise exception 'update_my_artist falla'; end if;
+end;
+$$;

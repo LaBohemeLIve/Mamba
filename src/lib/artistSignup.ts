@@ -1,5 +1,17 @@
 import { supabase } from './supabase'
 
+export function normalizePhone(input: string): string | null {
+  if (!/^\s*\+?[0-9\s().-]+$/.test(input)) return null
+  const digits = input.replace(/\D/g, '')
+  const local = (digits.startsWith('549') ? digits.slice(3) : digits.startsWith('54') ? digits.slice(2) : digits).replace(/^0+/, '')
+  return local.length >= 10 && local.length <= 12 ? `549${local}` : null
+}
+
+export const phoneLoginEmail = (phone: string) => {
+  const normalized = normalizePhone(phone)
+  return normalized ? `${normalized}@artistas.mamba.app` : null
+}
+
 export type Option = { id: number; name: string }
 export type SignupLookup =
   | { status: 'artist'; project_name: string; contact_name: string | null }

@@ -5,7 +5,6 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const blockedPasswords = ['12345678']
 
 function json(body: unknown, status = 200) {
@@ -52,8 +51,9 @@ Deno.serve(async (request) => {
     if (lookup.status !== 'artist' && lookup.status !== 'contact') return json({ error: 'Este teléfono no puede registrarse.' }, 403)
     if (!await allowed(`phone:${lookup.status}:${body.phone.replace(/\D/g, '')}`, 8)) return json({ error: 'Demasiados intentos. Inténtalo más tarde.' }, 429)
 
-    const email = text(body.email, 254)
-    if (!email || !emailPattern.test(email)) return json({ error: 'Indica un correo válido.' }, 400)
+    const { data: normalized } = await admin.rpc('normalize_phone', { input: body.phone })
+    if (typeof normalized !== 'string') return json({ error: 'Teléfono inválido.' }, 400)
+    const email = `${normalized.slice(1)}@artistas.mamba.app`
     if (typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 72 || blockedPasswords.includes(body.password)) {
       return json({ error: 'Elige una contraseña de al menos 8 caracteres que no sea "12345678".' }, 400)
     }
@@ -69,10 +69,10 @@ Deno.serve(async (request) => {
     })
     if (createError || !created.user) {
       const taken = createError?.message.toLowerCase().includes('already')
-      return json({ error: taken ? 'Ese correo ya está en uso. Inicia sesión o usa otro correo.' : 'No se pudo crear la cuenta.' }, taken ? 409 : 400)
+      return json({ error: taken ? 'Este teléfono ya tiene una cuenta. Inicia sesión.' : 'No se pudo crear la cuenta.' }, taken ? 409 : 400)
     }
     const { error: completeError } = await admin.rpc('complete_artist_signup', {
-      user_id: created.user.id, phone_input: body.phone, project: project, contact, type, genre, login_email: email,
+      user_id: created.user.id, phone_input: body.phone, project: project, contact, type, genre, login_email: null,
     })
     if (completeError) {
       console.error('Registro de artista fallido:', completeError.message)
