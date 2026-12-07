@@ -6,21 +6,22 @@ import { venueStyles as v } from './venuesStyles'
 import { rehearsalStyles as r } from './rehearsalStyles'
 import { Modal } from './Modal'
 import { Tabs } from './Tabs'
+import { PromotionsTab } from './Promotions'
 import { ActionMenu } from './EventActions'
 import { supabase } from './lib/supabase'
 import { closesNextDay, isDayHours, isRoom, shortTime, weekdays, type DayHours, type Room } from './rehearsal'
 
-type Tab = 'rooms' | 'hours'
-const tabs: { id: Tab; label: string }[] = [{ id: 'rooms', label: 'Salas' }, { id: 'hours', label: 'Horarios' }]
+type Tab = 'rooms' | 'hours' | 'promotions'
+const tabs: { id: Tab; label: string }[] = [{ id: 'rooms', label: 'Salas' }, { id: 'hours', label: 'Horarios' }, { id: 'promotions', label: 'Promociones' }]
 
 export function Rooms() {
   const [tab, setTab] = useState<Tab>('rooms')
   return <>
     <div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>ADMINISTRACIÓN</div>
       <h1 {...stylex.props(styles.pageTitle)}>Salas de ensayo</h1>
-      <p {...stylex.props(styles.pageDescription)}>Salas disponibles y horarios de apertura.</p></div></div>
+      <p {...stylex.props(styles.pageDescription)}>Salas, horarios de apertura y promociones.</p></div></div>
     <Tabs label="Secciones de salas de ensayo" tabs={tabs} value={tab} onChange={setTab} />
-    {tab === 'rooms' ? <RoomsTab /> : <HoursTab />}
+    {tab === 'rooms' ? <RoomsTab /> : tab === 'hours' ? <HoursTab /> : <PromotionsTab />}
   </>
 }
 

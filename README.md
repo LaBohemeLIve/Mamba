@@ -44,6 +44,8 @@ recomendada, descripción opcional y marca de sala de grabación). Horarios
 configura la apertura y el cierre de cada día de la semana, de forma global para
 todas las salas; los días pueden quedar cerrados y, si el cierre es anterior a la
 apertura, la sala cierra al día siguiente dentro de la misma jornada.
+Promociones permite crear, editar y eliminar promociones con nombre, horas
+mensuales e importe.
 
 Contactos es una agenda exclusiva de Admin con categorías Artista y No artista.
 Permite crear, editar, eliminar, buscar y filtrar contactos por categoría o
