@@ -294,7 +294,7 @@ function Dashboard({
   }, [menuOpen])
 
   const navigation = [
-    ...(ownProfile?.role === 'artista' ? [{ id: 'myartist', label: 'Mi ficha', icon: 'artista' as const }] : []),
+    ...(ownProfile?.role === 'artista' ? [{ id: 'myartist', label: 'Mis proyectos', icon: 'artista' as const }] : []),
     ...(isAdmin ? [{ id: 'users', label: 'Usuarios', icon: 'members' as const }] : []),
     ...(isAdmin ? [{ id: 'contacts', label: 'Contactos', icon: 'contacts' as const }] : []),
     ...(isAdmin ? [{ id: 'rooms', label: 'Salas de ensayo', icon: 'rooms' as const }] : []),

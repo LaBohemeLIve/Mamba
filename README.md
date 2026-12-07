@@ -181,7 +181,7 @@ o contraseñas temporales únicas.
 
 ### Primer acceso de artistas
 
-El login tiene un botón «Primer acceso». Pide el teléfono, lo normaliza y lo busca en artistas y contactos mediante la Edge Function pública `artist-signup` (con límite de intentos por IP y teléfono). Si el artista existe, confirma datos y crea la contraseña; si solo existe un contacto, pide los datos para crear el artista. Se crea un usuario `artista` enlazado en `profiles.artist_id`, con el nombre del artista como usuario. El ingreso es con teléfono y contraseña (internamente `<teléfono normalizado>@artistas.mamba.app`). Desde «Mi ficha» el artista ve y edita su información (RPC `my_artist` / `update_my_artist`), excepto el ranking y el teléfono. La función no la despliega el workflow: `npm run supabase -- functions deploy artist-signup`.
+El login tiene un botón «Primer acceso». Pide el teléfono, lo normaliza y lo busca en artistas y contactos mediante la Edge Function pública `artist-signup` (con límite de intentos por IP y teléfono). Si el artista existe, confirma datos y crea la contraseña; si solo existe un contacto, pide los datos para crear el artista. Se crea un usuario `artista` enlazado en `profiles.artist_id`, con el nombre del artista como usuario. El ingreso es con teléfono y contraseña (internamente `<teléfono normalizado>@artistas.mamba.app`). Una cuenta puede tener varios proyectos (`artists.owner_id`). Desde «Mis proyectos» el artista los crea, edita y archiva (`archived_at`; RPC `my_artists`, `save_my_artist`, `archive_my_artist`), sin acceso al ranking ni al teléfono. La función no la despliega el workflow: `npm run supabase -- functions deploy artist-signup`.
 
 ## Despliegue
 
