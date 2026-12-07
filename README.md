@@ -38,6 +38,14 @@ El logo opcional se guarda en Google Drive y se muestra en la lista. Se puede
 reemplazar o quitar al editar; los archivos admitidos son PNG, JPG, WebP y GIF
 de hasta 2 MB.
 
+Reservas es un módulo exclusivo de Admin: calendario mensual, semanal y diario
+de las salas de ensayo. Cada reserva es de un artista existente o ingresado a
+mano, ocupa un único bloque aunque dure varias horas y no puede superponerse con
+otra reserva activa de la misma sala (restricción de exclusión en la base). Se
+pueden editar, mover de día u hora, duplicar, cancelar y repetir semanalmente
+durante N semanas. Las reservas que terminan después de medianoche se muestran
+en su día de inicio.
+
 Facturación es un módulo exclusivo de Admin con tres pestañas. Artículos y
 Servicios administra lo que se venderá (los artículos piden stock inicial y su
 stock se modifica por separado; los servicios no tienen stock). Medios de Pago
