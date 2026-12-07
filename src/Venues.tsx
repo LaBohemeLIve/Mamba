@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './appStyles'
 import { venueStyles as v } from './venuesStyles'
 import { supabase } from './lib/supabase'
+import { ActionMenu } from './EventActions'
 import { Modal } from './Modal'
 import { deleteLogo as deleteDriveLogo, logoTypes, logoUrl, maxLogoBytes, uploadLogo as uploadDriveLogo } from './lib/drive'
 
@@ -160,10 +161,10 @@ export function Venues({ onFeedback }: { onFeedback: (message: string) => void }
                 <td {...stylex.props(v.td, v.hideOnMobile)}>{venue.city ?? '—'}</td>
                 <td {...stylex.props(v.td, v.hideOnMobile, v.muted)}>{new Date(venue.created_at).toLocaleDateString('es')}</td>
                 <td {...stylex.props(v.td)}>
-                  <div {...stylex.props(v.actions)}>
-                    <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={() => setEditing(venue)}>Editar</button>
-                    <button {...stylex.props(styles.button, styles.secondary, v.danger)} type="button" onClick={() => { setDeleteError(''); setDeleting(venue) }}>Eliminar</button>
-                  </div>
+                  <ActionMenu label={`Opciones de ${venue.name}`} actions={[
+                    { value: 'edit' as const, label: 'Editar', icon: 'M4 20h4l11-11-4-4L4 16v4ZM13 7l4 4' },
+                    { value: 'delete' as const, label: 'Eliminar', icon: 'M4 7h16M10 3h4m-8 4 1 13h10l1-13M10 11v5m4-5v5', danger: true },
+                  ]} onSelect={(action) => { if (action === 'edit') setEditing(venue); else { setDeleteError(''); setDeleting(venue) } }} />
                 </td>
               </tr>
             ))}

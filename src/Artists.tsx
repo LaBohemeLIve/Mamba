@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './appStyles'
 import { venueStyles as v } from './venuesStyles'
 import { artistStyles as a } from './artistsStyles'
+import { ActionMenu } from './EventActions'
 import { Modal } from './Modal'
 import { supabase } from './lib/supabase'
 import { artistSearchFilter } from './artistSearch'
@@ -201,10 +202,10 @@ export function Artists({ initialArtistId }: { initialArtistId?: string | null }
               <td {...stylex.props(v.td)}>{artist.location ?? '—'}</td>
               <td {...stylex.props(v.td)}>{artist.ranking ? <span {...stylex.props(a.stars)} aria-label={`${artist.ranking} de 5 estrellas: ${rankingLabels[artist.ranking - 1]}`}>{'★'.repeat(artist.ranking)}{'☆'.repeat(5 - artist.ranking)}</span> : '—'}</td>
               <td {...stylex.props(v.td)}>{artist.last_fee === null ? '—' : money.format(artist.last_fee)}</td>
-              <td {...stylex.props(v.td)}><div {...stylex.props(v.actions)}>
-                <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={() => setEditing(artist)}>Editar</button>
-                <button {...stylex.props(styles.button, styles.secondary, v.danger)} type="button" onClick={() => { setDeleteError(''); setDeleting(artist) }}>Eliminar</button>
-              </div></td>
+              <td {...stylex.props(v.td)}><ActionMenu label={`Opciones de ${artist.project_name}`} actions={[
+  { value: 'edit' as const, label: 'Editar', icon: 'M4 20h4l11-11-4-4L4 16v4ZM13 7l4 4' },
+  { value: 'delete' as const, label: 'Eliminar', icon: 'M4 7h16M10 3h4m-8 4 1 13h10l1-13M10 11v5m4-5v5', danger: true },
+]} onSelect={(action) => { if (action === 'edit') setEditing(artist); else { setDeleteError(''); setDeleting(artist) } }} /></td>
             </tr>)}</tbody>
           </table>
         </div>

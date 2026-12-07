@@ -6,6 +6,7 @@ import { artistStyles as a } from './artistsStyles'
 import { AgreementFields } from './AgreementFields'
 import { agreementDraft, agreementTypes, agreementValues, type AgreementTerms } from './agreement'
 import { literalSearchFilter } from './artistSearch'
+import { ActionMenu } from './EventActions'
 import { Modal } from './Modal'
 import { supabase } from './lib/supabase'
 
@@ -128,10 +129,10 @@ export function Agreements() {
             <td {...stylex.props(v.td)}>{typeLabel(agreement.type)}</td>
             <td {...stylex.props(v.td)}>{agreement.minimum_tickets}</td>
             <td {...stylex.props(v.td)}>{agreement.sound_included ? 'Incluido' : `No incluido · ${agreement.sound_cost === null ? 'importe no disponible' : money.format(agreement.sound_cost)}`}</td>
-            <td {...stylex.props(v.td)}><div {...stylex.props(v.actions)}>
-              <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={() => setEditing(agreement)}>Editar</button>
-              <button {...stylex.props(styles.button, styles.secondary, v.danger)} type="button" onClick={() => { setDeleteError(''); setDeleting(agreement) }}>Eliminar</button>
-            </div></td>
+            <td {...stylex.props(v.td)}><ActionMenu label={`Opciones del acuerdo`} actions={[
+  { value: 'edit' as const, label: 'Editar', icon: 'M4 20h4l11-11-4-4L4 16v4ZM13 7l4 4' },
+  { value: 'delete' as const, label: 'Eliminar', icon: 'M4 7h16M10 3h4m-8 4 1 13h10l1-13M10 11v5m4-5v5', danger: true },
+]} onSelect={(action) => { if (action === 'edit') setEditing(agreement); else { setDeleteError(''); setDeleting(agreement) } }} /></td>
           </tr>)}</tbody>
         </table>
       </div>
