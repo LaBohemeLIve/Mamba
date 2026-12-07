@@ -7,6 +7,7 @@ const corsHeaders = {
 }
 const roles = ['admin', 'productor', 'asistente', 'artista']
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const resetPassword = '12345678'
 const usernamePattern = /^[A-Za-z0-9_]{3,30}$/
 
 function json(body: unknown, status = 200) {
@@ -39,7 +40,7 @@ Deno.serve(async (request) => {
       if (state !== 'password_change') return json({ error: 'No hay un cambio de contraseña pendiente.' }, 403)
       const initialPassword = Deno.env.get('INITIAL_USER_PASSWORD')
       if (!initialPassword) return json({ error: 'La contraseña inicial no está configurada.' }, 500)
-      if (typeof body.password !== 'string' || body.password.length < 8 || body.password === initialPassword) {
+      if (typeof body.password !== 'string' || body.password.length < 8 || body.password === initialPassword || body.password === resetPassword) {
         return json({ error: 'Elige una contraseña distinta de la inicial, de al menos 8 caracteres.' }, 400)
       }
       const { error } = await admin.auth.admin.updateUserById(identity.user.id, { password: body.password })
@@ -93,6 +94,13 @@ Deno.serve(async (request) => {
     if (body.action === 'block' || body.action === 'unblock') {
       const { error } = await admin.auth.admin.updateUserById(body.id, { ban_duration: body.action === 'block' ? '876000h' : 'none' })
       if (error) return json({ error: `No se pudo modificar el bloqueo: ${error.message}` }, 400)
+      return json({ ok: true })
+    }
+    if (body.action === 'reset_password') {
+      const { error } = await admin.auth.admin.updateUserById(body.id, { password: resetPassword })
+      if (error) return json({ error: `No se pudo restablecer la contraseña: ${error.message}` }, 400)
+      const { error: profileError } = await admin.rpc('mark_password_reset', { target_id: body.id })
+      if (profileError) return json({ error: 'La contraseña se restableció, pero no se pudo exigir el cambio. Inténtalo nuevamente.' }, 500)
       return json({ ok: true })
     }
     if (body.action === 'delete') {

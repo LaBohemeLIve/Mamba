@@ -5,6 +5,7 @@ import { venueStyles as v } from './venuesStyles'
 import { artistStyles as a } from './artistsStyles'
 import { Modal } from './Modal'
 import { supabase } from './lib/supabase'
+import { ActionMenu } from './EventActions'
 import { userAction } from './lib/users'
 import { roles, roleLabels, type Role } from './user'
 
@@ -16,9 +17,10 @@ type UserRow = {
   created_at: string
   blocked: boolean
   must_change_password: boolean
+  last_sign_in_at: string | null
 }
-type SortColumn = 'username' | 'email' | 'role' | 'created_at'
-type ConfirmAction = { user: UserRow; action: 'block' | 'unblock' | 'delete' }
+type SortColumn = 'username' | 'email' | 'role' | 'created_at' | 'last_sign_in_at'
+type ConfirmAction = { user: UserRow; action: 'block' | 'unblock' | 'delete' | 'reset_password' }
 
 function isUserRow(value: unknown): value is UserRow {
   if (!value || typeof value !== 'object') return false
@@ -26,6 +28,7 @@ function isUserRow(value: unknown): value is UserRow {
   return typeof row.id === 'string' && typeof row.username === 'string' && (typeof row.email === 'string' || row.email === null)
     && typeof row.role === 'string' && roles.some((role) => role === row.role)
     && typeof row.created_at === 'string' && typeof row.blocked === 'boolean' && typeof row.must_change_password === 'boolean'
+    && (typeof row.last_sign_in_at === 'string' || row.last_sign_in_at === null)
 }
 
 export function Users({ ownId, onOwnChanged }: { ownId: string; onOwnChanged: (username: string) => void }) {
@@ -84,7 +87,7 @@ export function Users({ ownId, onOwnChanged }: { ownId: string; onOwnChanged: (u
 
   const refresh = () => setReload((value) => value + 1)
   const pages = Math.max(1, Math.ceil(total / pageSize))
-  const actionLabels = { block: 'Bloquear usuario', unblock: 'Desbloquear usuario', delete: 'Eliminar usuario' }
+  const actionLabels = { block: 'Bloquear usuario', unblock: 'Desbloquear usuario', delete: 'Eliminar usuario', reset_password: 'Restablecer contraseña' }
 
   async function performAction() {
     if (!confirm) return
@@ -92,7 +95,7 @@ export function Users({ ownId, onOwnChanged }: { ownId: string; onOwnChanged: (u
     setActionError('')
     try {
       await userAction({ action: confirm.action, id: confirm.user.id })
-      setNotice(confirm.action === 'delete' ? 'Usuario eliminado.' : confirm.action === 'block' ? 'Usuario bloqueado.' : 'Usuario desbloqueado.')
+      setNotice(confirm.action === 'delete' ? 'Usuario eliminado.' : confirm.action === 'reset_password' ? 'Contraseña restablecida a 12345678. Deberá cambiarla al ingresar.' : confirm.action === 'block' ? 'Usuario bloqueado.' : 'Usuario desbloqueado.')
       setConfirm(null)
       refresh()
     } catch (failure) {
@@ -130,7 +133,9 @@ export function Users({ ownId, onOwnChanged }: { ownId: string; onOwnChanged: (u
       }} />}
     {confirm && <Modal title={actionLabels[confirm.action]} busy={busy} onClose={() => setConfirm(null)}>
       <div {...stylex.props(v.confirmBody)}>
-        {confirm.action === 'delete'
+        {confirm.action === 'reset_password'
+          ? <>La contraseña de <strong>{confirm.user.username}</strong> pasará a ser <strong>12345678</strong> y deberá cambiarla al ingresar. Sus sesiones abiertas se cerrarán.</>
+          : confirm.action === 'delete'
           ? <>Se eliminará definitivamente la cuenta de <strong>{confirm.user.username}</strong>. Esta acción no se puede deshacer.</>
           : confirm.action === 'block'
             ? <>Se bloqueará el acceso de <strong>{confirm.user.username}</strong>.</>
@@ -172,7 +177,7 @@ export function Users({ ownId, onOwnChanged }: { ownId: string; onOwnChanged: (u
       <div {...stylex.props(a.tableWrap)}>
         <table {...stylex.props(a.table)}>
           <thead><tr>{header('username', 'Usuario')}{header('email', 'Correo')}{header('role', 'Rol')}
-            <th {...stylex.props(v.th)}>Estado</th>{header('created_at', 'Creado')}
+            <th {...stylex.props(v.th)}>Estado</th>{header('created_at', 'Creado')}{header('last_sign_in_at', 'Último acceso')}
             <th {...stylex.props(v.th)}><span {...stylex.props(styles.srOnly)}>Acciones</span></th>
           </tr></thead>
           <tbody>{users.map((user) => <tr key={user.id}>
@@ -181,14 +186,22 @@ export function Users({ ownId, onOwnChanged }: { ownId: string; onOwnChanged: (u
             <td {...stylex.props(v.td)}>{roleLabels[user.role]}</td>
             <td {...stylex.props(v.td)}>{user.blocked ? 'Bloqueado' : user.must_change_password ? 'Cambio de contraseña pendiente' : 'Activo'}</td>
             <td {...stylex.props(v.td)}>{new Date(user.created_at).toLocaleDateString('es-AR')}</td>
+            <td {...stylex.props(v.td)}>{user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : 'Nunca'}</td>
             <td {...stylex.props(v.td)}><div {...stylex.props(v.actions)}>
-              <button {...stylex.props(styles.button, styles.secondary)} type="button" aria-label={`Editar ${user.username}`} onClick={() => { setNotice(''); setEditing(user) }}>Editar</button>
-              {user.id !== ownId && <>
-                <button {...stylex.props(styles.button, styles.secondary)} type="button" aria-label={`${user.blocked ? 'Desbloquear' : 'Bloquear'} ${user.username}`}
-                  onClick={() => { setActionError(''); setNotice(''); setConfirm({ user, action: user.blocked ? 'unblock' : 'block' }) }}>{user.blocked ? 'Desbloquear' : 'Bloquear'}</button>
-                <button {...stylex.props(styles.button, styles.secondary, v.danger)} type="button" aria-label={`Eliminar ${user.username}`}
-                  onClick={() => { setActionError(''); setNotice(''); setConfirm({ user, action: 'delete' }) }}>Eliminar</button>
-              </>}
+              <ActionMenu<'edit' | ConfirmAction['action']> label={`Opciones de ${user.username}`} actions={[
+                { value: 'edit' as const, label: 'Editar', icon: 'M4 20h4l11-11-4-4L4 16v4ZM13 7l4 4' },
+                ...(user.id !== ownId ? [
+                  { value: 'reset_password' as const, label: 'Restablecer contraseña', icon: 'M12 3a9 9 0 1 0 9 9M21 3v6h-6' },
+                  user.blocked
+                    ? { value: 'unblock' as const, label: 'Desbloquear', icon: 'M7 11V8a5 5 0 0 1 9-3M5 11h14v10H5z' }
+                    : { value: 'block' as const, label: 'Bloquear', icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM5.6 5.6l12.8 12.8' },
+                  { value: 'delete' as const, label: 'Eliminar', icon: 'M4 7h16M10 3h4m-8 4 1 13h10l1-13M10 11v5m4-5v5', danger: true, separator: true },
+                ] : []),
+              ]} onSelect={(action) => {
+                setNotice('')
+                if (action === 'edit') setEditing(user)
+                else { setActionError(''); setConfirm({ user, action }) }
+              }} />
             </div></td>
           </tr>)}</tbody>
         </table>

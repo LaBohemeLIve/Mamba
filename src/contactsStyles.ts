@@ -9,3 +9,15 @@ export const contactStyles = stylex.create({
   },
   whatsappIcon: { width: 20, height: 20 },
 })
+
+export const labelStyles = stylex.create({
+  chips: { display: 'flex', flexWrap: 'wrap', gap: 4 },
+  chip: { display: 'inline-block', padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, lineHeight: 1.5, whiteSpace: 'nowrap' },
+  list: { display: 'grid', gap: 8, maxHeight: '50vh', overflowY: 'auto', margin: '12px 0' },
+  row: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  nameInput: { flex: '1 1 160px', minWidth: 0 },
+  color: { width: 40, height: 32, padding: 0, cursor: 'pointer' },
+  count: { minWidth: 70, fontSize: 13, opacity: 0.75 },
+  group: { display: 'flex', flexWrap: 'wrap', gap: 8, margin: '8px 0 16px', padding: 0, border: 0 },
+  option: { display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' },
+})

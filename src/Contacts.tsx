@@ -8,6 +8,8 @@ import { supabase } from './lib/supabase'
 import { literalSearchFilter } from './artistSearch'
 import { ActionMenu } from './EventActions'
 import { contactStyles as c } from './contactsStyles'
+import { BulkLabelModal, LabelChips, LabelEditor } from './ContactLabels'
+import type { LabelInfo } from './contactLabels'
 import { splitPhoneEntries, whatsappNumber } from './contactPhone'
 
 type Contact = {
@@ -28,7 +30,9 @@ const lines = (value: string) => [...new Set(value.split('\n').map((item) => ite
 
 export function Contacts({ onOpenArtist }: { onOpenArtist: (id: string) => void }) {
   const [contacts, setContacts] = useState<Contact[]>([])
-  const [labels, setLabels] = useState<string[]>([])
+  const [labels, setLabels] = useState<LabelInfo[]>([])
+  const [editingLabels, setEditingLabels] = useState(false)
+  const [tagging, setTagging] = useState<string[] | null>(null)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
@@ -59,7 +63,7 @@ export function Contacts({ onOpenArtist }: { onOpenArtist: (id: string) => void 
       setLoading(true)
       const [list, tags] = await Promise.all([
         supabase.rpc('list_contacts', { search, category_filter: category, label_filter: label, page_number: page, page_size: pageSize }),
-        supabase.rpc('contact_labels'),
+        supabase.rpc('contact_label_stats'),
       ])
       if (!active) return
       const failure = list.error ?? tags.error
@@ -67,6 +71,7 @@ export function Contacts({ onOpenArtist }: { onOpenArtist: (id: string) => void 
       if (!list.data || !Array.isArray(list.data.items) || typeof list.data.total !== 'number' || !Array.isArray(tags.data)) {
         setError('El servidor devolvió datos de contactos inválidos.'); setLoading(false); return
       }
+      if (label && !tags.data.some((item: LabelInfo) => item.name === label)) { setLabel(''); setPage(0); return }
       if (page > 0 && page * pageSize >= list.data.total) {
         setPage(Math.max(0, Math.ceil(list.data.total / pageSize) - 1)); return
       }
@@ -80,6 +85,7 @@ export function Contacts({ onOpenArtist }: { onOpenArtist: (id: string) => void 
     return () => { active = false }
   }, [search, category, label, page, pageSize, reload])
 
+  const labelInfo = new Map(labels.map((item) => [item.name, item]))
   const refresh = () => { setSelected(new Set()); setReload((value) => value + 1) }
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const selectionDisabled = loading || busy || Boolean(error) || searchInput.trim() !== search
@@ -115,6 +121,9 @@ export function Contacts({ onOpenArtist }: { onOpenArtist: (id: string) => void 
       <p {...stylex.props(styles.pageDescription)}>Agenda de contactos y proyectos artísticos.</p></div></div>
     {editing && <ContactForm key={editing === 'new' ? 'new' : editing.id} contact={editing === 'new' ? null : editing}
       onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setNotice('Contacto guardado.'); refresh() }} />}
+    {editingLabels && <LabelEditor labels={labels} onClose={() => setEditingLabels(false)} onChanged={() => setReload((value) => value + 1)} />}
+    {tagging && <BulkLabelModal ids={tagging} labels={labels} onClose={() => setTagging(null)}
+      onDone={(message) => { setTagging(null); setNotice(message); refresh() }} />}
     {deleting && <Modal title={deleting.length === 1 ? 'Eliminar contacto' : 'Eliminar contactos'} busy={busy} onClose={() => setDeleting(null)}>
       <div {...stylex.props(v.confirmBody)}>¿Eliminar {deleting.length === 1 ? 'este contacto' : `los ${deleting.length} contactos seleccionados`}? Esta acción no se puede deshacer. Los artistas vinculados no se eliminarán.</div>
       {actionError && <div {...stylex.props(styles.modalError)} role="alert">{actionError}</div>}
@@ -123,10 +132,15 @@ export function Contacts({ onOpenArtist }: { onOpenArtist: (id: string) => void 
     </Modal>}
     <div {...stylex.props(v.toolbar)}>
       <input {...stylex.props(v.search)} type="search" aria-label="Buscar contactos" placeholder="Buscar nombre, proyecto, teléfono o correo" value={searchInput} onChange={(event) => { setSelected(new Set()); setSearchInput(event.target.value) }} />
+      {selectedCount > 0 && <button {...stylex.props(styles.button, styles.secondary)} type="button" disabled={selectionDisabled}
+        onClick={() => setTagging(contacts.filter((contact) => selected.has(contact.id)).map((contact) => contact.id))}>
+        Etiquetar seleccionados ({selectedCount})
+      </button>}
       {selectedCount > 0 && <button {...stylex.props(styles.button, styles.secondary, v.danger)} type="button" disabled={selectionDisabled}
         onClick={() => { setActionError(''); setDeleting(contacts.filter((contact) => selected.has(contact.id)).map((contact) => contact.id)) }}>
         Eliminar seleccionados ({selectedCount})
       </button>}
+      <button {...stylex.props(styles.button, styles.secondary)} type="button" disabled={busy} onClick={() => setEditingLabels(true)}>Editar etiquetas</button>
       <button {...stylex.props(styles.button, styles.primary)} type="button" disabled={busy} onClick={() => { setNotice(''); setEditing('new') }}>Nuevo contacto</button>
     </div>
     <div {...stylex.props(a.filters)} aria-label="Filtros de contactos">
@@ -134,7 +148,7 @@ export function Contacts({ onOpenArtist }: { onOpenArtist: (id: string) => void 
         <option value="">Todas</option><option value="artist">Artista</option><option value="other">No artista</option><option value="pending">Artistas pendientes de vínculo</option>
       </select></label>
       <label {...stylex.props(a.filterLabel)}>Etiqueta<select value={label} onChange={(event) => { setSelected(new Set()); setLabel(event.target.value); setPage(0) }}>
-        <option value="">Todas</option>{labels.map((item) => <option key={item} value={item}>{item}</option>)}
+        <option value="">Todas</option>{labels.filter((item) => item.count > 0).map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
       </select></label>
       <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={() => { setSelected(new Set()); setSearchInput(''); setSearch(''); setCategory(''); setLabel(''); setPage(0) }}>Limpiar filtros</button>
     </div>
@@ -167,7 +181,7 @@ export function Contacts({ onOpenArtist }: { onOpenArtist: (id: string) => void 
               </a> : <span {...stylex.props(v.hint)}>Número incompleto o inválido para WhatsApp</span>}
             </div>
           })}{contact.emails.map((item, index) => <div key={`${index}-${item}`}>{item}</div>)}</td>
-          <td {...stylex.props(v.td)}>{contact.labels.join(', ') || '—'}</td>
+          <td {...stylex.props(v.td)}><LabelChips names={contact.labels} info={labelInfo} /></td>
           <td {...stylex.props(v.td)}><div {...stylex.props(v.actions)}>
             <ActionMenu label={`Opciones de ${contact.name ?? 'contacto sin nombre'}`} actions={[
               { value: 'edit', label: 'Editar', icon: 'M4 20h4l11-11-4-4L4 16v4ZM13 7l4 4' },

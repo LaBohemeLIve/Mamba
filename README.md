@@ -47,6 +47,12 @@ el vínculo queda pendiente y se puede seleccionar manualmente. Desde la agenda
 se puede abrir el perfil del proyecto vinculado. Eliminar un
 contacto no elimina su proyecto.
 
+Las etiquetas se muestran con colores (los asignados en el editor o uno
+automático por nombre). «Etiquetar seleccionados» agrega o quita etiquetas a
+los contactos marcados, y «Editar etiquetas» permite crear, renombrar
+(fusionando si el nombre ya existe), recolorear y eliminar etiquetas; eliminar
+una etiqueta la quita de todos los contactos.
+
 Los contactos importados conservan todos sus campos originales; los datos
 desconocidos de los proyectos importados quedan sin completar.
 La selección múltiple y «seleccionar todos» abarcan solo la página visible;
