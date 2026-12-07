@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './appStyles'
 import { venueStyles as v } from './venuesStyles'
 import { artistStyles as a } from './artistsStyles'
+import { projectStyles as c } from './projectsStyles'
 import { Modal } from './Modal'
 import { ActionMenu } from './EventActions'
 import { supabase } from './lib/supabase'
@@ -11,8 +12,8 @@ import { logoUrl } from './lib/drive'
 type Option = { id: number; name: string }
 type Project = {
   id: string; project_name: string; type_id: number; genre_id: number; contact_name: string | null; phone: string | null
-  email: string | null; member_count: number | null; location: string | null; conditions: string | null
-  last_fee: number | null; logo_file_id: string | null; archived_at: string | null
+  email: string | null; member_count: number | null; location: string | null
+  logo_file_id: string | null; archived_at: string | null
 }
 
 export function MyArtist() {
@@ -71,26 +72,30 @@ export function MyArtist() {
     </div>
     {error && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">{error}</div>}
     {notice && <div {...stylex.props(styles.flash)} role="status">{notice}</div>}
-    <section {...stylex.props(styles.boxed)} aria-busy={loading}>
-      <div {...stylex.props(a.tableWrap)}><table {...stylex.props(a.table)}>
-        <thead><tr>{['Proyecto', 'Tipo', 'Género', 'Ubicación', 'Estado'].map((heading) => <th {...stylex.props(v.th)} key={heading}>{heading}</th>)}
-          <th {...stylex.props(v.th)}><span {...stylex.props(styles.srOnly)}>Acciones</span></th></tr></thead>
-        <tbody>{visible.map((project) => <tr key={project.id}>
-          <td {...stylex.props(v.td, v.name)}>{project.project_name}</td>
-          <td {...stylex.props(v.td)}>{name(types, project.type_id)}</td>
-          <td {...stylex.props(v.td)}>{name(genres, project.genre_id)}</td>
-          <td {...stylex.props(v.td)}>{project.location || '—'}</td>
-          <td {...stylex.props(v.td)}>{project.archived_at ? 'Archivado' : 'Activo'}</td>
-          <td {...stylex.props(v.td)}><div {...stylex.props(v.actions)}>
-            <ActionMenu label={`Opciones de ${project.project_name}`} actions={[
-              { value: 'edit' as const, label: 'Editar', icon: 'M4 20h4l11-11-4-4L4 16v4ZM13 7l4 4' },
-              { value: 'archive' as const, label: project.archived_at ? 'Restaurar' : 'Archivar', icon: 'M4 7h16v4H4zM6 11v9h12v-9M10 15h4', danger: !project.archived_at, separator: true },
-            ]} onSelect={(action) => { if (action === 'edit') { setNotice(''); setEditing(project) } else void archive(project) }} />
-          </div></td>
-        </tr>)}</tbody>
-      </table></div>
-      {!loading && !error && !visible.length && <div {...stylex.props(styles.emptyState)}>No tienes proyectos {showArchived ? '' : 'activos '}todavía.</div>}
+    <section {...stylex.props(c.grid)} aria-busy={loading}>
+      {visible.map((project) => <article {...stylex.props(c.card, Boolean(project.archived_at) && c.archived)} key={project.id}>
+        <div {...stylex.props(c.top)}>
+          <div {...stylex.props(c.avatar)} aria-hidden="true">
+            {project.logo_file_id ? <img {...stylex.props(c.logo)} src={logoUrl(project.logo_file_id)} alt="" referrerPolicy="no-referrer" /> : project.project_name.charAt(0).toUpperCase()}
+          </div>
+          <div {...stylex.props(c.title)}>
+            <h2 {...stylex.props(c.name)}>{project.project_name}</h2>
+            <p {...stylex.props(c.sub)}>{name(types, project.type_id)} · {name(genres, project.genre_id)}</p>
+          </div>
+          <ActionMenu label={`Opciones de ${project.project_name}`} actions={[
+            { value: 'edit' as const, label: 'Editar', icon: 'M4 20h4l11-11-4-4L4 16v4ZM13 7l4 4' },
+            { value: 'archive' as const, label: project.archived_at ? 'Restaurar' : 'Archivar', icon: 'M4 7h16v4H4zM6 11v9h12v-9M10 15h4', danger: !project.archived_at, separator: true },
+          ]} onSelect={(action) => { if (action === 'edit') { setNotice(''); setEditing(project) } else void archive(project) }} />
+        </div>
+        <dl {...stylex.props(c.facts)}>
+          {project.location && <div {...stylex.props(c.fact)}><dt {...stylex.props(c.factLabel)}>Ubicación</dt><dd {...stylex.props(c.value)}>{project.location}</dd></div>}
+          {project.member_count && <div {...stylex.props(c.fact)}><dt {...stylex.props(c.factLabel)}>Integrantes</dt><dd {...stylex.props(c.value)}>{project.member_count}</dd></div>}
+          {project.contact_name && <div {...stylex.props(c.fact)}><dt {...stylex.props(c.factLabel)}>Contacto</dt><dd {...stylex.props(c.value)}>{project.contact_name}</dd></div>}
+        </dl>
+        {project.archived_at && <span {...stylex.props(c.badge)}>Archivado</span>}
+      </article>)}
     </section>
+    {!loading && !error && !visible.length && <div {...stylex.props(styles.emptyState)}>No tienes proyectos {showArchived ? '' : 'activos '}todavía.</div>}
   </>
 }
 
@@ -109,8 +114,7 @@ function ProjectForm({ project, types, genres, onClose, onSaved }: {
     const { error: failure } = await supabase.rpc('save_my_artist', {
       artist: project?.id ?? null, project: text('project'), type: Number(text('type')), genre: Number(text('genre')),
       contact: text('contact'), contact_email: text('email'), members: number('members'), place: text('place'),
-      terms: text('terms'), fee: number('fee'),
-    })
+          })
     if (failure) { setError(`No se pudo guardar: ${failure.message}`); setBusy(false); return }
     onSaved()
   }
@@ -136,10 +140,6 @@ function ProjectForm({ project, types, genres, onClose, onSaved }: {
           <input name="members" type="number" min={1} max={10000} step={1} defaultValue={project?.member_count ?? ''} /></label>
         <label {...stylex.props(a.field)}>Ubicación
           <input name="place" maxLength={200} defaultValue={project?.location ?? ''} /></label>
-        <label {...stylex.props(a.field)}>Último caché (ARS)
-          <input name="fee" type="number" min={0} max={9999999999.99} step="0.01" defaultValue={project?.last_fee ?? ''} /></label>
-        <label {...stylex.props(a.field, a.full)}>Condiciones
-          <textarea {...stylex.props(a.textarea)} name="terms" defaultValue={project?.conditions ?? ''} /></label>
       </div>
       {error && <div {...stylex.props(styles.modalError)} role="alert">{error}</div>}
       <div {...stylex.props(styles.modalActions)}>

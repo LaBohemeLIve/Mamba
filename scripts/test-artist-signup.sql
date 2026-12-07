@@ -52,11 +52,11 @@ begin
   perform set_config('request.jwt.claim.sub', uid::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', uid)::text, true);
   mine := public.my_artists();
-  if jsonb_array_length(mine) <> 1 or mine -> 0 ->> 'project_name' <> 'Ñandú Rock!' or mine -> 0 ? 'ranking' then raise exception 'my_artists: %', mine; end if;
-  perform public.save_my_artist(aid, 'Nuevo Nombre', tid, gid, 'Eva', '', 5, 'Rosario', '', 100);
+  if jsonb_array_length(mine) <> 1 or mine -> 0 ->> 'project_name' <> 'Ñandú Rock!' or mine -> 0 ? 'ranking' or mine -> 0 ? 'last_fee' or mine -> 0 ? 'conditions' then raise exception 'my_artists: %', mine; end if;
+  perform public.save_my_artist(aid, 'Nuevo Nombre', tid, gid, 'Eva', '', 5, 'Rosario');
   if not exists (select 1 from public.artists where id = aid and project_name = 'Nuevo Nombre' and ranking = 4 and member_count = 5 and email is null)
     then raise exception 'save_my_artist falla'; end if;
-  second := public.save_my_artist(null, 'Segundo Proyecto', tid, gid, null, null, null, null, null, null);
+  second := public.save_my_artist(null, 'Segundo Proyecto', tid, gid, null, null, null, null);
   if not exists (select 1 from public.artists where id = second and owner_id = uid and phone = '011 5555-7777' and contact_name = 'Eva') then raise exception 'nuevo proyecto falla'; end if;
   perform public.archive_my_artist(second, true);
   if (select archived_at from public.artists where id = second) is null then raise exception 'archivar falla'; end if;
