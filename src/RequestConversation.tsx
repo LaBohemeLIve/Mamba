@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import * as stylex from '@stylexjs/stylex'
-import { Modal } from './Modal'
 import { AgreementFields } from './AgreementFields'
 import { agreementDraft, agreementTypes, agreementValues, type AgreementTerms } from './agreement'
 import { styles } from './appStyles'
@@ -8,6 +7,7 @@ import { artistStyles as a } from './artistsStyles'
 import { venueStyles as v } from './venuesStyles'
 import { supabase } from './lib/supabase'
 import { requestStatusLabels, type SlotRequest } from './slotRequest'
+import { formatDate, formatTime } from './agenda'
 type Message = { id: string; sender_name: string | null; sender_role: 'admin' | 'artista'; body: string; created_at: string }
 type AgreementOption = AgreementTerms & { id: string }
 
@@ -69,9 +69,19 @@ export function RequestConversation({ request, admin, onClose, onChanged }: {
     else { setEditing(false); setReload((value) => value + 1) }
   }
 
-  return <Modal title={`Solicitud de ${request.project_name}`} busy={busy} onClose={onClose}>
+  return <>
+    <div {...stylex.props(styles.pageHeading)}>
+      <div>
+        <div {...stylex.props(styles.sectionKicker)}>SOLICITUDES DE FECHAS</div>
+        <h1 {...stylex.props(styles.pageTitle)}>Solicitud de {request.project_name}</h1>
+        <p {...stylex.props(styles.pageDescription)}>
+          {formatDate(request.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {formatTime(request.start_minute)} a {formatTime(request.end_minute)} hs · {request.venue_name} · {request.event_name} · {requestStatusLabels[request.status]}
+        </p>
+      </div>
+      <button {...stylex.props(styles.button, styles.secondary)} type="button" disabled={busy} onClick={() => { onChanged(); onClose() }}>Volver a solicitudes</button>
+    </div>
+    <section {...stylex.props(styles.boxed)}>
     <div {...stylex.props(v.formBody)}>
-      <p {...stylex.props(a.full)}>{request.event_name} · {request.venue_name} · {requestStatusLabels[request.status]}</p>
       {request.note && <p {...stylex.props(a.full)}><strong>Mensaje inicial:</strong> {request.note}</p>}
       <div {...stylex.props(a.full)}>
         <h3>Acuerdo</h3>
@@ -118,8 +128,6 @@ export function RequestConversation({ request, admin, onClose, onChanged }: {
       </form> : <p {...stylex.props(a.full)}>Esta conversación está cerrada.</p>}
     </div>
     {error && <div {...stylex.props(styles.modalError)} role="alert">{error}</div>}
-    <div {...stylex.props(styles.modalActions)}>
-      <button {...stylex.props(styles.button, styles.secondary)} type="button" disabled={busy} onClick={() => { onChanged(); onClose() }}>Cerrar</button>
-    </div>
-  </Modal>
+    </section>
+  </>
 }

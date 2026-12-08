@@ -86,6 +86,33 @@ export const styles = stylex.create({
   },
   navIcon: { width: 20, height: 20, flex: '0 0 auto' },
   userMenu: { position: 'relative' },
+  notificationButton: {
+    display: 'grid', position: 'relative', width: 36, height: 36, placeItems: 'center', padding: 6,
+    color: 'var(--fg)', backgroundColor: { default: 'transparent', ':hover': 'var(--selection)' },
+    borderWidth: 0, borderRadius: 8,
+  },
+  notificationBadge: {
+    position: 'absolute', top: 0, right: -3, minWidth: 17, height: 17, padding: '0 4px',
+    color: '#fff', backgroundColor: '#b91c1c', borderRadius: 999, fontSize: 10, lineHeight: '17px', textAlign: 'center',
+  },
+  notificationPanel: {
+    position: { default: 'absolute', '@media (max-width: 640px)': 'fixed' },
+    top: { default: 'calc(100% + 10px)', '@media (max-width: 640px)': 60 },
+    right: { default: 0, '@media (max-width: 640px)': 12 },
+    zIndex: 5, width: 'min(360px, calc(100vw - 24px))', maxHeight: 'min(540px, calc(100dvh - 76px))',
+    overflowY: 'auto', padding: 8, color: 'var(--fg)', backgroundColor: 'var(--surface)',
+    borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border)', borderRadius: 12,
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.16)',
+  },
+  notificationHeading: { margin: 0, padding: '8px 10px', fontSize: 14, fontWeight: 700 },
+  notificationEmpty: { margin: 0, padding: '8px 10px', color: 'var(--muted)', fontSize: 13 },
+  notificationItem: {
+    display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, width: '100%', padding: 10,
+    color: 'var(--fg)', backgroundColor: { default: 'transparent', ':hover': 'var(--selection)' },
+    borderWidth: 0, borderRadius: 8, font: 'inherit', fontSize: 13, textAlign: 'left', overflowWrap: 'anywhere',
+  },
+  notificationTime: { color: 'var(--muted)', fontSize: 11 },
+  notificationPagination: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6, padding: 8, fontSize: 12 },
   userMenuTrigger: {
     display: 'flex', alignItems: 'center', gap: 8, padding: '4px 8px 4px 4px',
     color: 'var(--fg)', backgroundColor: { default: 'transparent', ':hover': 'var(--selection)' }, borderWidth: 0, borderRadius: 8,

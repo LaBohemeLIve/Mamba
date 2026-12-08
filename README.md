@@ -187,14 +187,14 @@ El login tiene un botón «Crear mi cuenta». Pide el teléfono, lo normaliza y 
 
 Los artistas ven los slots libres de eventos futuros (`available_slots`) y piden tocar con uno de sus proyectos activos (`request_slot`). Cada pedido queda `pending` en `slot_requests` (un pedido pendiente por slot y proyecto; pueden hacer todos los que quieran) y puede cancelarse (`cancel_slot_request`).
 
-En «Solicitudes de fechas», Admin ve las solicitudes agrupadas por slot y puede conversar con cada solicitante, enviar y ajustar un acuerdo personalizado o basado en el catálogo, confirmar o rechazar. Al confirmar, el acuerdo se copia al show y las demás solicitudes pendientes de ese slot se rechazan automáticamente. La conversación queda disponible para consulta, pero se cierra a nuevos mensajes al confirmar, rechazar o cancelar.
+En «Solicitudes de fechas», Admin ve una agenda semanal como la de Slots, con las solicitudes agrupadas por evento y slot. Cada solicitud se abre en una página con dirección propia, compatible con recarga y navegación del navegador, donde se puede conversar y consultar el acuerdo; Admin puede enviar y ajustar un acuerdo personalizado o basado en el catálogo, confirmar o rechazar. Al confirmar, el acuerdo se copia al show y las demás solicitudes pendientes de ese slot se rechazan automáticamente. La conversación queda disponible para consulta, pero se cierra a nuevos mensajes al confirmar, rechazar o cancelar.
 
 ### Notificaciones push
 
 Las nuevas solicitudes, los mensajes, los acuerdos y las decisiones generan
 avisos persistentes para sus destinatarios y, si estos activaron el dispositivo,
 notificaciones Web Push. El layout muestra cómo activarlas; los avisos se pueden
-abrir desde la bandeja. La activación depende del permiso del navegador, HTTPS y
+abrir desde el icono de notificaciones junto al menú de usuario. La activación depende del permiso del navegador, HTTPS y
 un navegador compatible. En iPhone y iPad se debe agregar Mamba a la pantalla de
 inicio y abrirla desde allí. Al cerrar sesión se desactiva la suscripción de ese
 dispositivo; cada dispositivo debe activarse por separado.

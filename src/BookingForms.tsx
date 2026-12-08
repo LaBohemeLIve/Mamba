@@ -118,6 +118,7 @@ export function BookingForm({ mode, booking, defaults, rooms, onClose, onSaved }
           {searchError && <div {...stylex.props(styles.modalError)} role="alert">{searchError}</div>}
           <select {...stylex.props(b.results)} size={5} aria-label="Resultados de artistas" value={artist?.id ?? ''}
             onChange={(event) => setArtist(results.find((item) => item.id === event.target.value) ?? artist)}>
+            <option value="" disabled>Selecciona un artista</option>
             {artist && !results.some((item) => item.id === artist.id) && <option value={artist.id}>{artist.project_name}</option>}
             {results.map((item) => <option key={item.id} value={item.id}>{item.project_name}</option>)}
           </select>

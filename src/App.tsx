@@ -25,6 +25,10 @@ import { phoneLoginEmail } from './lib/artistSignup'
 import { roleLabels, type Role } from './user'
 type Theme = 'dark' | 'light'
 
+function requestIdFromHash() {
+  return /^#\/solicitudes\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(window.location.hash)?.[1] ?? null
+}
+
 type Profile = {
   id: string
   username: string
@@ -278,12 +282,20 @@ function Dashboard({
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [section, setSection] = useState('home')
-  const [requestNavigation, setRequestNavigation] = useState<{ id: string | null; sequence: number }>({ id: null, sequence: 0 })
+  const [requestId, setRequestId] = useState(requestIdFromHash)
+  const [notificationBannerTarget, setNotificationBannerTarget] = useState<HTMLDivElement | null>(null)
   const [artistToOpen, setArtistToOpen] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 640px)').matches)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    function syncRequest() { setRequestId(requestIdFromHash()) }
+    window.addEventListener('popstate', syncRequest)
+    window.addEventListener('hashchange', syncRequest)
+    return () => { window.removeEventListener('popstate', syncRequest); window.removeEventListener('hashchange', syncRequest) }
+  }, [])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -318,7 +330,31 @@ function Dashboard({
     ...(isAdmin ? [{ id: 'venues', label: 'Venues', icon: 'venues' as const }] : []),
     ...modules.map((module) => ({ id: `module:${module.slug}`, label: module.name, icon: module.role })),
   ].sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' }))
-  const selectedModule = modules.find((module) => `module:${module.slug}` === section)
+  const visibleSection = requestId && ownProfile?.role === 'admin' ? 'slotrequests'
+    : requestId && ownProfile?.role === 'artista' ? 'dates' : section
+  const selectedModule = modules.find((module) => `module:${module.slug}` === visibleSection)
+
+  function navigate(next: string) {
+    if (requestId) {
+      window.history.pushState(null, '', `${window.location.pathname}${window.location.search}`)
+      setRequestId(null)
+    }
+    setSection(next)
+  }
+
+  function openRequest(id: string) {
+    window.history.pushState({ mambaRequest: true }, '', `${window.location.pathname}${window.location.search}#/solicitudes/${id}`)
+    setRequestId(id)
+  }
+
+  function closeRequest() {
+    setSection(isAdmin ? 'slotrequests' : 'dates')
+    if (window.history.state?.mambaRequest) window.history.back()
+    else {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+      setRequestId(null)
+    }
+  }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -372,12 +408,16 @@ function Dashboard({
           <button {...stylex.props(styles.iconButton)} type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'} aria-expanded={!collapsed} aria-controls="sidebar">
             <NavigationIcon name="panel" />
           </button>
-          <button {...stylex.props(styles.headerMark)} type="button" onClick={() => setSection('home')} aria-label="Mamba, inicio">
+          <button {...stylex.props(styles.headerMark)} type="button" onClick={() => navigate('home')} aria-label="Mamba, inicio">
             <MarkIcon size="header" />
           </button>
           <span {...stylex.props(styles.productName)}>Mamba</span>
         </div>
         <nav {...stylex.props(styles.headerActions)} aria-label="Menú principal">
+          {ownProfile && <Notifications userId={user.id} bannerTarget={notificationBannerTarget} onOpen={(id) => {
+            navigate(isAdmin ? 'slotrequests' : 'dates')
+            if (id) openRequest(id)
+          }} />}
           <div {...stylex.props(styles.userMenu)} ref={menuRef}>
             <button {...stylex.props(styles.userMenuTrigger)} ref={menuButtonRef} type="button" aria-label="Menú de usuario" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
               <span {...stylex.props(styles.avatarBase, styles.headerAvatar)}>{initials(ownProfile?.username)}</span>
@@ -387,7 +427,7 @@ function Dashboard({
             {menuOpen && (
               <div {...stylex.props(styles.userDropdown)}>
                 <div {...stylex.props(styles.dropdownHeading)}><strong>{ownProfile?.username ?? 'Usuario'}</strong><span {...stylex.props(styles.dropdownEmail)}>{user.email}</span></div>
-                <button {...stylex.props(styles.dropdownButton)} type="button" onClick={() => { setSection('settings'); setMenuOpen(false) }}><NavigationIcon name="settings" />Configuración</button>
+                <button {...stylex.props(styles.dropdownButton)} type="button" onClick={() => { navigate('settings'); setMenuOpen(false) }}><NavigationIcon name="settings" />Configuración</button>
                 <button {...stylex.props(styles.dropdownButton)} type="button" onClick={() => { setMenuOpen(false); onSignOut() }}><NavigationIcon name="logout" />Cerrar sesión</button>
               </div>
             )}
@@ -399,7 +439,11 @@ function Dashboard({
         <div {...stylex.props(styles.sidebarLabel, collapsed && styles.hiddenLabel)}>ESPACIO DE TRABAJO</div>
         <nav {...stylex.props(styles.sidebarNav)} aria-label="Navegación">
           {[{ id: 'home', label: 'Home', icon: 'home' as const }, ...navigation].map((item) => (
-            <button key={item.id} type="button" {...stylex.props(styles.sidebarLink, section === item.id && styles.sidebarLinkActive)} onClick={() => { if (item.id === 'artists') setArtistToOpen(null); setSection(item.id); if (window.matchMedia('(max-width: 640px)').matches) setCollapsed(true) }} aria-label={item.label} aria-current={section === item.id ? 'page' : undefined} title={collapsed ? item.label : undefined}>
+            <button key={item.id} type="button" {...stylex.props(styles.sidebarLink, visibleSection === item.id && styles.sidebarLinkActive)} onClick={() => {
+              if (item.id === 'artists') setArtistToOpen(null)
+              navigate(item.id)
+              if (window.matchMedia('(max-width: 640px)').matches) setCollapsed(true)
+            }} aria-label={item.label} aria-current={visibleSection === item.id ? 'page' : undefined} title={collapsed ? item.label : undefined}>
               <NavigationIcon name={item.icon} /><span {...stylex.props(collapsed && styles.hidden)}>{item.label}</span>
             </button>
           ))}
@@ -407,12 +451,9 @@ function Dashboard({
         <div {...stylex.props(styles.sidebarBottom)}><span {...stylex.props(styles.sidebarStatus)} /><span {...stylex.props(collapsed && styles.hidden)}>Espacio privado</span></div>
       </aside>
       <main {...stylex.props(styles.dashboardContainer)} id="main-content">
-        <Notifications userId={user.id} onOpen={(id) => {
-          setRequestNavigation((current) => ({ id, sequence: current.sequence + 1 }))
-          setSection(isAdmin ? 'slotrequests' : 'dates')
-        }} />
+        <div ref={setNotificationBannerTarget} />
         {feedback && <div {...stylex.props(styles.flash)} role="status">{feedback}</div>}
-        {section === 'home' && <>
+        {visibleSection === 'home' && <>
         <div {...stylex.props(styles.pageHeading)}>
           <div>
             <div {...stylex.props(styles.sectionKicker)}>ESPACIO DE TRABAJO / HOME</div>
@@ -425,7 +466,7 @@ function Dashboard({
           <div {...stylex.props(styles.sectionKicker)}>TU ESPACIO {ownProfile && `· ${roleLabels[ownProfile.role].toUpperCase()}`}</div>
           <div {...stylex.props(styles.moduleGrid)}>
             {modules.map((module) => (
-              <button type="button" {...stylex.props(styles.moduleCard)} key={module.id} onClick={() => setSection(`module:${module.slug}`)}>
+              <button type="button" {...stylex.props(styles.moduleCard)} key={module.id} onClick={() => navigate(`module:${module.slug}`)}>
                 <div {...stylex.props(styles.moduleIcon)} aria-hidden="true">
                   <NavigationIcon name={module.role} />
                 </div>
@@ -439,7 +480,7 @@ function Dashboard({
           </div>
         </section>
         </>}
-        {section === 'settings' && <>
+        {visibleSection === 'settings' && <>
           <div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>CUENTA / CONFIGURACIÓN</div><h1 {...stylex.props(styles.pageTitle)}>Configuración</h1><p {...stylex.props(styles.pageDescription)}>Administra tu perfil y preferencias.</p></div></div>
           <section {...stylex.props(styles.boxed, styles.settingsSection)}>
             <div {...stylex.props(styles.boxedHeading, styles.boxedGroupHeading)}>Apariencia</div>
@@ -482,21 +523,21 @@ function Dashboard({
           </Modal>
           )}
         </>}
-        {section === 'dates' && ownProfile?.role === 'artista' && <AvailableDates key={requestNavigation.sequence} initialRequestId={requestNavigation.id} />}
-        {section === 'myartist' && ownProfile?.role === 'artista' && <MyArtist />}
-        {section === 'users' && isAdmin && <Users ownId={user.id} onOwnChanged={(username) => {
+        {visibleSection === 'dates' && ownProfile?.role === 'artista' && <AvailableDates requestId={requestId} onOpenRequest={openRequest} onCloseRequest={closeRequest} />}
+        {visibleSection === 'myartist' && ownProfile?.role === 'artista' && <MyArtist />}
+        {visibleSection === 'users' && isAdmin && <Users ownId={user.id} onOwnChanged={(username) => {
           if (ownProfile) onProfileUpdated({ ...ownProfile, username })
           void supabase.auth.refreshSession().then(({ error }) => { if (error) onFeedback(`No se pudo actualizar la sesión: ${error.message}`) })
         }} />}
-        {section === 'artists' && isAdmin && <Artists initialArtistId={artistToOpen} />}
-        {section === 'contacts' && isAdmin && <Contacts onOpenArtist={(id) => { setArtistToOpen(id); setSection('artists') }} />}
-        {section === 'rooms' && isAdmin && <Rooms />}
-        {section === 'billing' && isAdmin && <Billing />}
-        {section === 'bookings' && isAdmin && <Bookings />}
-        {section === 'agreements' && isAdmin && <Agreements />}
-        {section === 'slots' && isAdmin && <Slots />}
-        {section === 'slotrequests' && isAdmin && <SlotRequests key={requestNavigation.sequence} initialRequestId={requestNavigation.id} />}
-        {section === 'venues' && isAdmin && <Venues onFeedback={onFeedback} />}
+        {visibleSection === 'artists' && isAdmin && <Artists initialArtistId={artistToOpen} />}
+        {visibleSection === 'contacts' && isAdmin && <Contacts onOpenArtist={(id) => { setArtistToOpen(id); navigate('artists') }} />}
+        {visibleSection === 'rooms' && isAdmin && <Rooms />}
+        {visibleSection === 'billing' && isAdmin && <Billing />}
+        {visibleSection === 'bookings' && isAdmin && <Bookings />}
+        {visibleSection === 'agreements' && isAdmin && <Agreements />}
+        {visibleSection === 'slots' && isAdmin && <Slots />}
+        {visibleSection === 'slotrequests' && isAdmin && <SlotRequests requestId={requestId} onOpenRequest={openRequest} onCloseRequest={closeRequest} />}
+        {visibleSection === 'venues' && isAdmin && <Venues onFeedback={onFeedback} />}
         {selectedModule && <><div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>MÓDULO PRIVADO</div><h1 {...stylex.props(styles.pageTitle)}>{selectedModule.name}</h1><p {...stylex.props(styles.pageDescription)}>{selectedModule.description}</p></div></div><div {...stylex.props(styles.boxed, styles.emptyState)}>Este módulo está listo para comenzar su desarrollo.</div></>}
       </main>
       </div>

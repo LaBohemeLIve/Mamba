@@ -78,6 +78,13 @@ export const slotsStyles = stylex.create({
   slotMenu: { color: 'inherit' },
   slotName: { flex: 1, minWidth: 0, fontWeight: 600, overflowWrap: 'anywhere' },
   slotTime: { fontSize: 11, whiteSpace: 'nowrap' },
+  requestList: { display: 'grid', gap: 4, padding: '6px 0 6px 12px' },
+  requestRow: { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 },
+  requestOpen: {
+    display: 'flex', flex: 1, minWidth: 0, flexWrap: 'wrap', justifyContent: 'space-between', gap: 4,
+    padding: '7px 9px', color: 'var(--fg)', backgroundColor: { default: 'var(--subtle)', ':hover': 'var(--selection)' },
+    borderWidth: 0, borderRadius: 7, font: 'inherit', fontSize: 12, textAlign: 'left', overflowWrap: 'anywhere',
+  },
   selectedItem: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 13 },
   optionList: { display: 'grid', maxHeight: 180, overflowY: 'auto', gap: 2, marginTop: 8 },
   optionButton: {

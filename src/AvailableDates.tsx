@@ -17,12 +17,13 @@ type Project = { id: string; project_name: string; archived_at: string | null }
 const dateLabel = (date: string) => formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
 const timeLabel = (slot: { start_minute: number; end_minute: number }) => `${formatTime(slot.start_minute)} a ${formatTime(slot.end_minute)}`
 
-export function AvailableDates({ initialRequestId }: { initialRequestId?: string | null }) {
-  const [tab, setTab] = useState<'dates' | 'requests'>(initialRequestId ? 'requests' : 'dates')
+export function AvailableDates({ requestId, onOpenRequest, onCloseRequest }: {
+  requestId: string | null; onOpenRequest: (id: string) => void; onCloseRequest: () => void
+}) {
+  const [tab, setTab] = useState<'dates' | 'requests'>(requestId ? 'requests' : 'dates')
   const [slots, setSlots] = useState<FreeSlot[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [requests, setRequests] = useState<SlotRequest[]>([])
-  const [conversation, setConversation] = useState<SlotRequest | null>(null)
   const [requesting, setRequesting] = useState<FreeSlot | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -31,18 +32,20 @@ export function AvailableDates({ initialRequestId }: { initialRequestId?: string
   const reload = () => setReloadKey((key) => key + 1)
 
   useEffect(() => {
+    let active = true
     async function run() {
       const [free, mine, sent] = await Promise.all([supabase.rpc('available_slots'), supabase.rpc('my_artists'), supabase.rpc('my_slot_requests')])
+      if (!active) return
       if (free.error || mine.error || sent.error) setError('No se pudieron cargar las fechas. Inténtalo de nuevo.')
       else {
         const loadedRequests = sent.data as SlotRequest[]
         setError(''); setSlots(free.data as FreeSlot[]); setProjects((mine.data as Project[]).filter((project) => !project.archived_at)); setRequests(loadedRequests)
-        if (initialRequestId && reloadKey === 0) setConversation(loadedRequests.find((request) => request.id === initialRequestId) ?? null)
       }
       setLoading(false)
     }
     void run()
-  }, [reloadKey, initialRequestId])
+    return () => { active = false }
+  }, [reloadKey])
 
   async function cancel(request: SlotRequest) {
     setNotice(''); setError('')
@@ -52,6 +55,18 @@ export function AvailableDates({ initialRequestId }: { initialRequestId?: string
   }
 
   const pending = requests.filter((request) => request.status === 'pending').length
+  const selectedRequest = requests.find((request) => request.id === requestId)
+  if (requestId) {
+    const close = () => { setTab('requests'); onCloseRequest() }
+    if (selectedRequest) return <RequestConversation key={selectedRequest.id} request={selectedRequest} admin={false} onClose={close} onChanged={reload} />
+    return <>
+      <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={close}>Volver a solicitudes</button>
+      {loading ? <div role="status">Cargando solicitud…</div> : <div {...stylex.props(styles.flash, styles.flashError)} role="alert">
+        {error || 'La solicitud ya no existe o no tienes acceso.'}{' '}
+        {error && <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={reload}>Reintentar</button>}
+      </div>}
+    </>
+  }
   return <>
     <div {...stylex.props(styles.pageHeading)}>
       <div>
@@ -63,7 +78,6 @@ export function AvailableDates({ initialRequestId }: { initialRequestId?: string
     <Tabs label="Fechas disponibles" value={tab} onChange={setTab} tabs={[{ id: 'dates', label: 'Fechas libres' }, { id: 'requests', label: `Mis solicitudes${pending ? ` (${pending})` : ''}` }]} />
     {requesting && <RequestForm slot={requesting} projects={projects} onClose={() => setRequesting(null)}
       onSaved={() => { setRequesting(null); setNotice('Solicitud enviada. Te avisaremos cuando la revisemos.'); setTab('requests'); reload() }} />}
-    {conversation && <RequestConversation request={conversation} admin={false} onClose={() => setConversation(null)} onChanged={reload} />}
     {error && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">{error}</div>}
     {notice && <div {...stylex.props(styles.flash)} role="status">{notice}</div>}
     {tab === 'dates' && <>
@@ -94,7 +108,7 @@ export function AvailableDates({ initialRequestId }: { initialRequestId?: string
             <ActionMenu label={`Opciones de la solicitud de ${request.project_name}`} actions={[
               { value: 'conversation' as const, label: 'Ver conversación y acuerdo', icon: 'M4 4h16v12H8l-4 4V4Z' },
               ...(request.status === 'pending' ? [{ value: 'cancel' as const, label: 'Cancelar solicitud', icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM5.6 5.6l12.8 12.8', danger: true }] : []),
-            ]} onSelect={(action) => { if (action === 'conversation') setConversation(request); else void cancel(request) }} />
+            ]} onSelect={(action) => { if (action === 'conversation') onOpenRequest(request.id); else void cancel(request) }} />
           </div>
           <dl {...stylex.props(c.facts)}>
             <div {...stylex.props(c.fact)}><dt {...stylex.props(c.factLabel)}>Lugar</dt><dd {...stylex.props(c.value)}>{request.venue_name} · {request.event_name}</dd></div>
