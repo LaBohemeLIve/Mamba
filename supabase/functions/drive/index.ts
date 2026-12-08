@@ -1,8 +1,10 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { imageSize } from 'npm:image-size@2.3.0'
 
 const folders: Record<string, string | undefined> = {
   venues: Deno.env.get('DRIVE_VENUES_FOLDER_ID') ?? '1FsSMTL6vHFv2JmW1ahquMCi9YJy2zKbQ',
   artists: Deno.env.get('DRIVE_ARTISTS_FOLDER_ID') ?? '1EyuOvWf1wDjnGpuJZzJJjSMI15jTXW9c',
+  branding: Deno.env.get('DRIVE_BRANDING_FOLDER_ID') ?? '1P-NrRM3hysqgNZcMxfjPIKZXJzm5oTRt',
 }
 const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 const maxBytes = 2 * 1024 * 1024
@@ -111,6 +113,18 @@ Deno.serve(async (request) => {
       const file = form.get('file')
       if (!(file instanceof File) || !allowedTypes.includes(file.type)) return json({ error: 'Formato de imagen no permitido.' }, 400)
       if (file.size > maxBytes) return json({ error: 'La imagen supera 2 MB.' }, 400)
+      if (form.get('folder') === 'branding') {
+        if (file.type !== 'image/png') return json({ error: 'La imagen de la aplicación debe estar en formato PNG.' }, 400)
+        let dimensions
+        try {
+          dimensions = imageSize(new Uint8Array(await file.arrayBuffer()))
+        } catch {
+          return json({ error: 'No se pudo leer la imagen.' }, 400)
+        }
+        if (dimensions.type !== 'png' || !dimensions.width || dimensions.width < 512 || dimensions.width !== dimensions.height) {
+          return json({ error: 'La imagen debe ser cuadrada, de al menos 512 × 512 píxeles y tener un formato válido.' }, 400)
+        }
+      }
       return json({ fileId: await upload(await accessToken(), folderId, file) })
     }
     if (action === 'delete') {

@@ -4,10 +4,11 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './appStyles'
 import { supabase } from './lib/supabase'
 import { userAction } from './lib/users'
+import { AppFooter } from './AppFooter'
 
 type AccessState = 'checking' | 'active' | 'blocked' | 'password_change' | 'reauthenticate' | 'unavailable' | 'error'
 
-export function AccountGate({ session, children }: { session: Session; children: ReactNode }) {
+export function AccountGate({ session, children, name }: { session: Session; children: ReactNode; name: string }) {
   const [state, setState] = useState<AccessState>('checking')
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
@@ -46,7 +47,7 @@ export function AccountGate({ session, children }: { session: Session; children:
 
   return <main {...stylex.props(styles.loginPage)}>
     <section {...stylex.props(styles.loginSection)}>
-      <h1 {...stylex.props(styles.loginTitle)}>{state === 'checking' ? 'Verificando acceso…' : 'Acceso a Mamba'}</h1>
+      <h1 {...stylex.props(styles.loginTitle)}>{state === 'checking' ? 'Verificando acceso…' : `Acceso a ${name}`}</h1>
       {state === 'blocked' && <p>Tu cuenta está bloqueada. Contacta a un administrador.</p>}
       {state === 'reauthenticate' && <p>Debes cerrar esta sesión e iniciar sesión nuevamente.</p>}
       {state === 'unavailable' && <p>Tu cuenta no está disponible. Contacta a un administrador.</p>}
@@ -54,6 +55,7 @@ export function AccountGate({ session, children }: { session: Session; children:
       {state === 'error' && <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={retry}>Reintentar</button>}
       {state !== 'checking' && <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={() => void signOut()}>Cerrar sesión</button>}
     </section>
+    <AppFooter />
   </main>
 }
 
@@ -98,5 +100,6 @@ function InitialPassword({ onChanged, onSignOut, error: accessError }: {
         <button {...stylex.props(styles.button, styles.secondary, styles.loginButton)} type="button" disabled={busy} onClick={onSignOut}>Cerrar sesión</button>
       </form>
     </section>
+    <AppFooter />
   </main>
 }

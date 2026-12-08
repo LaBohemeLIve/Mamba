@@ -15,6 +15,17 @@ tema y el cierre de sesión. El emblema también se usa para la carga y los
 iconos de la aplicación. Los formularios de creación y edición se abren en
 ventanas modales.
 
+Administración es exclusivo de Admin. Permite configurar nombre o razón social,
+slogan e imagen cuadrada de al menos 512 × 512 píxeles (PNG, JPG, WebP o GIF de
+hasta 2 MB). Se convierte a PNG de 512 × 512 (en GIF se usa el primer cuadro),
+se guarda en Google Drive y se hace pública para
+mostrarla antes del inicio de sesión; se utiliza como logo, favicon e icono de
+la aplicación. El nombre y el slogan también son públicos. Los campos vacíos
+conservan la identidad predeterminada de Mamba. Al reemplazar o quitar una
+imagen se intenta eliminar la anterior de Drive. La identidad de las apps ya
+instaladas puede tardar en actualizarse según el navegador y el dispositivo.
+En el pie se muestra «Sistema Mamba - Desarrollado por Yoe».
+
 Usuarios es exclusivo de Admin. Permite buscar por nombre o correo, filtrar
 por rol y estado, ordenar y paginar; crear y editar cuentas, bloquearlas,
 desbloquearlas o eliminarlas definitivamente. La cuenta propia no se puede
@@ -246,6 +257,9 @@ npm run supabase -- functions deploy drive --use-api --no-verify-jwt
 
 Carpeta de Venues: `1FsSMTL6vHFv2JmW1ahquMCi9YJy2zKbQ` (`DRIVE_VENUES_FOLDER_ID`
 la sobrescribe). Carpeta de Artistas: `1EyuOvWf1wDjnGpuJZzJJjSMI15jTXW9c`
-(`DRIVE_ARTISTS_FOLDER_ID` la sobrescribe). Los archivos subidos quedan visibles
+(`DRIVE_ARTISTS_FOLDER_ID` la sobrescribe). Carpeta de identidad de la app:
+`1P-NrRM3hysqgNZcMxfjPIKZXJzm5oTRt` (`DRIVE_BRANDING_FOLDER_ID` la sobrescribe).
+La cuenta de Google configurada debe tener permiso para subir y compartir
+archivos en esa carpeta. Los archivos subidos quedan visibles
 para cualquiera con el enlace. Al desplegar cambios de la función hay que ejecutar
 el comando `functions deploy` anterior; el workflow de Pages no despliega funciones.

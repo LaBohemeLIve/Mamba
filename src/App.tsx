@@ -20,6 +20,10 @@ import { MyArtist } from './MyArtist'
 import { AvailableDates } from './AvailableDates'
 import { SlotRequests } from './SlotRequests'
 import { Notifications } from './Notifications'
+import { Administration } from './Administration'
+import { AppFooter } from './AppFooter'
+import { appLogo, appName, isBranding, type Branding } from './lib/branding'
+import { logoUrl } from './lib/drive'
 import { removeDeviceSubscription } from './lib/push'
 import { phoneLoginEmail } from './lib/artistSignup'
 import { roleLabels, type Role } from './user'
@@ -45,9 +49,9 @@ type RoleModule = {
   description: string
 }
 
-function MarkIcon({ size }: { size: 'loading' | 'login' | 'header' }) {
+function MarkIcon({ size, branding, onError }: { size: 'loading' | 'login'; branding: Branding | null; onError: () => void }) {
   return (
-    <img {...stylex.props(size === 'loading' ? styles.loadingMark : size === 'login' ? styles.loginLogoImage : styles.headerMarkImage)} src={`${import.meta.env.BASE_URL}mamba.png`} alt="" aria-hidden="true" />
+    <img {...stylex.props(size === 'loading' ? styles.loadingMark : styles.loginLogoImage, Boolean(branding?.logo_file_id) && styles.customMark)} src={appLogo(branding, 512)} alt="" aria-hidden="true" referrerPolicy="no-referrer" onError={onError} />
   )
 }
 
@@ -84,6 +88,53 @@ function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [feedback, setFeedback] = useState('')
+  const [branding, setBranding] = useState<Branding | null>(null)
+  const [brandingError, setBrandingError] = useState('')
+  const [logoError, setLogoError] = useState(false)
+  const [brandingReload, setBrandingReload] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    void supabase.from('app_branding').select('name, slogan, logo_file_id, revision').single().then(({ data, error }) => {
+      if (!active) return
+      if (error) setBrandingError(`No se pudo cargar la identidad de la aplicación: ${error.message}`)
+      else if (!isBranding(data)) setBrandingError('El servidor devolvió una identidad inválida.')
+      else { setBranding((current) => !current || data.revision >= current.revision ? data : current); setBrandingError('') }
+    })
+    return () => { active = false }
+  }, [brandingReload])
+
+  useEffect(() => {
+    document.title = appName(branding)
+    const base = new URL(import.meta.env.BASE_URL, window.location.origin)
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    const appleIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')
+    const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+    if (icon) {
+      icon.href = branding?.logo_file_id ? logoUrl(branding.logo_file_id, 192) : new URL('mamba-192.png', base).href
+      icon.sizes.value = branding?.logo_file_id ? 'any' : '192x192'
+      icon.type = 'image/png'
+    }
+    if (appleIcon) appleIcon.href = branding?.logo_file_id ? logoUrl(branding.logo_file_id, 180) : new URL('mamba-180.png', base).href
+    if (!manifestLink) return
+    if (!branding?.name && !branding?.slogan && !branding?.logo_file_id) {
+      manifestLink.href = new URL('manifest.webmanifest', base).href
+      return
+    }
+    const icons = [192, 512].map((size) => ({
+      src: branding?.logo_file_id ? logoUrl(branding.logo_file_id, size) : new URL(`mamba-${size}.png`, base).href,
+      sizes: `${size}x${size}`, type: 'image/png', purpose: 'any',
+    }))
+    const manifest = {
+      id: base.href, name: appName(branding), short_name: appName(branding),
+      description: branding?.slogan || 'Espacio privado de trabajo de Mamba',
+      start_url: base.href, scope: base.href, display: 'standalone',
+      background_color: '#212121', theme_color: '#212121', icons,
+    }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }))
+    manifestLink.href = url
+    return () => URL.revokeObjectURL(url)
+  }, [branding])
 
   useEffect(() => {
     let active = true
@@ -108,23 +159,31 @@ function App() {
     }
   }, [])
 
+  const identityError = brandingError || (logoError ? 'No se pudo cargar la imagen de la aplicación.' : '')
+  function retryBranding() {
+    setLogoError(false)
+    setBrandingReload((value) => value + 1)
+  }
+
   if (loading) {
     return (
       <main {...stylex.props(styles.loadingScreen)} aria-label="Cargando Mamba">
-        <MarkIcon size="loading" />
-        <span {...stylex.props(styles.loadingName)}>MAMBA</span>
+        <MarkIcon key={brandingReload} size="loading" branding={branding} onError={() => setLogoError(true)} />
+        <span {...stylex.props(styles.loadingName)}>{appName(branding).toUpperCase()}</span>
       </main>
     )
   }
 
   if (!session) {
-    return <Login feedback={feedback} onFeedback={setFeedback} />
+    return <Login branding={branding} brandingError={identityError} logoVersion={brandingReload} onLogoError={() => setLogoError(true)} onRetryBranding={retryBranding} feedback={feedback} onFeedback={setFeedback} />
   }
 
-  return <AccountGate key={session.user.id} session={session}><Workspace user={session.user} /></AccountGate>
+  return <AccountGate key={session.user.id} session={session} name={appName(branding)}><Workspace user={session.user} branding={branding} brandingError={identityError} onBrandingSaved={(value) => { setBranding(value); setLogoError(false) }} onRetryBranding={retryBranding} /></AccountGate>
 }
 
-function Workspace({ user }: { user: User }) {
+function Workspace({ user, branding, brandingError, onBrandingSaved, onRetryBranding }: {
+  user: User; branding: Branding | null; brandingError: string; onBrandingSaved: (value: Branding) => void; onRetryBranding: () => void
+}) {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [modules, setModules] = useState<RoleModule[]>([])
   const [feedback, setFeedback] = useState('')
@@ -172,6 +231,10 @@ function Workspace({ user }: { user: User }) {
   return (
     <Dashboard
       user={user}
+      branding={branding}
+      brandingError={brandingError}
+      onBrandingSaved={onBrandingSaved}
+      onRetryBranding={onRetryBranding}
       profiles={profiles}
       modules={modules}
       feedback={feedback}
@@ -187,9 +250,19 @@ function Workspace({ user }: { user: User }) {
 }
 
 function Login({
+  branding,
+  brandingError,
+  logoVersion,
+  onLogoError,
+  onRetryBranding,
   feedback,
   onFeedback,
 }: {
+  branding: Branding | null
+  brandingError: string
+  logoVersion: number
+  onLogoError: () => void
+  onRetryBranding: () => void
   feedback: string
   onFeedback: (message: string) => void
 }) {
@@ -213,12 +286,16 @@ function Login({
 
   return (
     <main {...stylex.props(styles.loginPage)}>
-      <a {...stylex.props(styles.loginLogo)} href={import.meta.env.BASE_URL} aria-label="Mamba, inicio">
-        <MarkIcon size="login" />
+      <a {...stylex.props(styles.loginLogo)} href={import.meta.env.BASE_URL} aria-label={`${appName(branding)}, inicio`}>
+        <MarkIcon key={logoVersion} size="login" branding={branding} onError={onLogoError} />
       </a>
       <section {...stylex.props(styles.loginSection)}>
+        {brandingError && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">{brandingError}{' '}
+          <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={onRetryBranding}>Reintentar</button>
+        </div>}
         {signup ? <ArtistSignup onBack={() => { setSignup(false) }} onFeedback={onFeedback} /> : <>
-        <h1 {...stylex.props(styles.loginTitle)}>Inicia sesión en Mamba</h1>
+        <h1 {...stylex.props(styles.loginTitle)}>Inicia sesión en {appName(branding)}</h1>
+        {branding?.slogan && <p {...stylex.props(styles.loginSlogan)}>{branding.slogan}</p>}
         <form {...stylex.props(styles.loginBox, styles.loginCard)} onSubmit={submit}>
           <label {...stylex.props(styles.loginLabel)}>
             Tu celular o correo
@@ -250,16 +327,17 @@ function Login({
         </div>
         </>}
       </section>
-      <footer {...stylex.props(styles.loginFooter)}>
-        <span>© {new Date().getFullYear()} Mamba</span>
-        <a {...stylex.props(styles.footerLink)} href="https://supabase.com/privacy">Privacidad</a>
-      </footer>
+      <AppFooter />
     </main>
   )
 }
 
 function Dashboard({
   user,
+  branding,
+  brandingError,
+  onBrandingSaved,
+  onRetryBranding,
   profiles,
   modules,
   feedback,
@@ -268,6 +346,10 @@ function Dashboard({
   onProfileUpdated,
 }: {
   user: User
+  branding: Branding | null
+  brandingError: string
+  onBrandingSaved: (value: Branding) => void
+  onRetryBranding: () => void
   profiles: Profile[]
   modules: RoleModule[]
   feedback: string
@@ -317,6 +399,7 @@ function Dashboard({
   }, [menuOpen])
 
   const navigation = [
+    ...(isAdmin ? [{ id: 'administration', label: 'Administración', icon: 'admin' as const }] : []),
     ...(ownProfile?.role === 'artista' ? [{ id: 'myartist', label: 'Mis proyectos', icon: 'artista' as const }, { id: 'dates', label: 'Fechas disponibles', icon: 'slots' as const }] : []),
     ...(isAdmin ? [{ id: 'users', label: 'Usuarios', icon: 'members' as const }] : []),
     ...(isAdmin ? [{ id: 'contacts', label: 'Contactos', icon: 'contacts' as const }] : []),
@@ -408,10 +491,7 @@ function Dashboard({
           <button {...stylex.props(styles.iconButton)} type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'} aria-expanded={!collapsed} aria-controls="sidebar">
             <NavigationIcon name="panel" />
           </button>
-          <button {...stylex.props(styles.headerMark)} type="button" onClick={() => navigate('home')} aria-label="Mamba, inicio">
-            <MarkIcon size="header" />
-          </button>
-          <span {...stylex.props(styles.productName)}>Mamba</span>
+          <span {...stylex.props(styles.productName)}>{appName(branding)}</span>
         </div>
         <nav {...stylex.props(styles.headerActions)} aria-label="Menú principal">
           {ownProfile && <Notifications userId={user.id} bannerTarget={notificationBannerTarget} onOpen={(id) => {
@@ -452,12 +532,15 @@ function Dashboard({
       </aside>
       <main {...stylex.props(styles.dashboardContainer)} id="main-content">
         <div ref={setNotificationBannerTarget} />
+        {brandingError && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">{brandingError}{' '}
+          <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={onRetryBranding}>Reintentar</button>
+        </div>}
         {feedback && <div {...stylex.props(styles.flash)} role="status">{feedback}</div>}
         {visibleSection === 'home' && <>
         <div {...stylex.props(styles.pageHeading)}>
           <div>
             <div {...stylex.props(styles.sectionKicker)}>ESPACIO DE TRABAJO / HOME</div>
-            <h1 {...stylex.props(styles.pageTitle)}>Bienvenido a Mamba{ownProfile ? `, ${ownProfile.username}` : ''}.</h1>
+            <h1 {...stylex.props(styles.pageTitle)}>Bienvenido a {appName(branding)}{ownProfile ? `, ${ownProfile.username}` : ''}.</h1>
             <p {...stylex.props(styles.pageDescription)}>Tu espacio de trabajo, todo en un solo lugar.</p>
           </div>
         </div>
@@ -524,6 +607,9 @@ function Dashboard({
           )}
         </>}
         {visibleSection === 'dates' && ownProfile?.role === 'artista' && <AvailableDates requestId={requestId} onOpenRequest={openRequest} onCloseRequest={closeRequest} />}
+        {visibleSection === 'administration' && isAdmin && (branding
+          ? <Administration branding={branding} onSaved={onBrandingSaved} />
+          : !brandingError && <div role="status">Cargando configuración…</div>)}
         {visibleSection === 'myartist' && ownProfile?.role === 'artista' && <MyArtist />}
         {visibleSection === 'users' && isAdmin && <Users ownId={user.id} onOwnChanged={(username) => {
           if (ownProfile) onProfileUpdated({ ...ownProfile, username })
@@ -541,6 +627,7 @@ function Dashboard({
         {selectedModule && <><div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>MÓDULO PRIVADO</div><h1 {...stylex.props(styles.pageTitle)}>{selectedModule.name}</h1><p {...stylex.props(styles.pageDescription)}>{selectedModule.description}</p></div></div><div {...stylex.props(styles.boxed, styles.emptyState)}>Este módulo está listo para comenzar su desarrollo.</div></>}
       </main>
       </div>
+      <AppFooter />
     </div>
   )
 }

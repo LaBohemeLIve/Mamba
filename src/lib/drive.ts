@@ -2,9 +2,10 @@ import { supabase } from './supabase'
 
 export const logoTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 export const maxLogoBytes = 2 * 1024 * 1024
-export const logoUrl = (fileId: string) => `https://lh3.googleusercontent.com/d/${fileId}=s96`
+export const logoUrl = (fileId: string, size = 96) => `https://lh3.googleusercontent.com/d/${fileId}=s${size}`
 
-async function callDrive(folder: 'venues' | 'artists', action: 'upload' | 'delete', extra: Record<string, string | File>) {
+type DriveFolder = 'venues' | 'artists' | 'branding'
+async function callDrive(folder: DriveFolder, action: 'upload' | 'delete', extra: Record<string, string | File>) {
   const body = new FormData()
   body.set('folder', folder)
   body.set('action', action)
@@ -18,12 +19,12 @@ async function callDrive(folder: 'venues' | 'artists', action: 'upload' | 'delet
   return data as { fileId?: string }
 }
 
-export async function uploadLogo(folder: 'venues' | 'artists', file: File) {
+export async function uploadLogo(folder: DriveFolder, file: File) {
   const { fileId } = await callDrive(folder, 'upload', { file })
   if (!fileId) throw new Error('Google Drive no devolvió el archivo.')
   return fileId
 }
 
-export async function deleteLogo(folder: 'venues' | 'artists', fileId: string) {
+export async function deleteLogo(folder: DriveFolder, fileId: string) {
   await callDrive(folder, 'delete', { fileId })
 }
