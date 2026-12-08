@@ -20,7 +20,7 @@ import { MyArtist } from './MyArtist'
 import { AvailableDates } from './AvailableDates'
 import { SlotRequests } from './SlotRequests'
 import { Notifications } from './Notifications'
-import { Administration } from './Administration'
+import { AppSettings } from './AppSettings'
 import { AppFooter } from './AppFooter'
 import { appLogo, appName, isBranding, type Branding } from './lib/branding'
 import { logoUrl } from './lib/drive'
@@ -203,6 +203,7 @@ function Workspace({ user, branding, brandingError, onBrandingSaved, onRetryBran
     void supabase
       .from('role_modules')
       .select('id, role, slug, name, description')
+      .neq('slug', 'administracion')
       .then(({ data, error }) => {
         if (!active) return
         if (error) setFeedback(error.message)
@@ -399,7 +400,7 @@ function Dashboard({
   }, [menuOpen])
 
   const navigation = [
-    ...(isAdmin ? [{ id: 'administration', label: 'Administración', icon: 'admin' as const }] : []),
+    ...(isAdmin ? [{ id: 'app-settings', label: 'Configuración', icon: 'settings' as const }] : []),
     ...(ownProfile?.role === 'artista' ? [{ id: 'myartist', label: 'Mis proyectos', icon: 'artista' as const }, { id: 'dates', label: 'Fechas disponibles', icon: 'slots' as const }] : []),
     ...(isAdmin ? [{ id: 'users', label: 'Usuarios', icon: 'members' as const }] : []),
     ...(isAdmin ? [{ id: 'contacts', label: 'Contactos', icon: 'contacts' as const }] : []),
@@ -507,7 +508,7 @@ function Dashboard({
             {menuOpen && (
               <div {...stylex.props(styles.userDropdown)}>
                 <div {...stylex.props(styles.dropdownHeading)}><strong>{ownProfile?.username ?? 'Usuario'}</strong><span {...stylex.props(styles.dropdownEmail)}>{user.email}</span></div>
-                <button {...stylex.props(styles.dropdownButton)} type="button" onClick={() => { navigate('settings'); setMenuOpen(false) }}><NavigationIcon name="settings" />Configuración</button>
+                <button {...stylex.props(styles.dropdownButton)} type="button" onClick={() => { navigate('settings'); setMenuOpen(false) }}><NavigationIcon name="settings" />Perfil y preferencias</button>
                 <button {...stylex.props(styles.dropdownButton)} type="button" onClick={() => { setMenuOpen(false); onSignOut() }}><NavigationIcon name="logout" />Cerrar sesión</button>
               </div>
             )}
@@ -545,7 +546,7 @@ function Dashboard({
           </div>
         </div>
         {isAdmin && <HomeCalendar />}
-        <section {...stylex.props(styles.moduleSection)}>
+        {modules.length > 0 && <section {...stylex.props(styles.moduleSection)}>
           <div {...stylex.props(styles.sectionKicker)}>TU ESPACIO {ownProfile && `· ${roleLabels[ownProfile.role].toUpperCase()}`}</div>
           <div {...stylex.props(styles.moduleGrid)}>
             {modules.map((module) => (
@@ -561,10 +562,10 @@ function Dashboard({
               </button>
             ))}
           </div>
-        </section>
+        </section>}
         </>}
         {visibleSection === 'settings' && <>
-          <div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>CUENTA / CONFIGURACIÓN</div><h1 {...stylex.props(styles.pageTitle)}>Configuración</h1><p {...stylex.props(styles.pageDescription)}>Administra tu perfil y preferencias.</p></div></div>
+          <div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>CUENTA / PERFIL Y PREFERENCIAS</div><h1 {...stylex.props(styles.pageTitle)}>Perfil y preferencias</h1><p {...stylex.props(styles.pageDescription)}>Administra tu perfil y preferencias.</p></div></div>
           <section {...stylex.props(styles.boxed, styles.settingsSection)}>
             <div {...stylex.props(styles.boxedHeading, styles.boxedGroupHeading)}>Apariencia</div>
             <div {...stylex.props(styles.settingsContent)}>
@@ -607,8 +608,8 @@ function Dashboard({
           )}
         </>}
         {visibleSection === 'dates' && ownProfile?.role === 'artista' && <AvailableDates requestId={requestId} onOpenRequest={openRequest} onCloseRequest={closeRequest} />}
-        {visibleSection === 'administration' && isAdmin && (branding
-          ? <Administration branding={branding} onSaved={onBrandingSaved} />
+        {visibleSection === 'app-settings' && isAdmin && (branding
+          ? <AppSettings branding={branding} onSaved={onBrandingSaved} />
           : !brandingError && <div role="status">Cargando configuración…</div>)}
         {visibleSection === 'myartist' && ownProfile?.role === 'artista' && <MyArtist />}
         {visibleSection === 'users' && isAdmin && <Users ownId={user.id} onOwnChanged={(username) => {

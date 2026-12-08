@@ -31,7 +31,7 @@ async function prepareImage(file: File): Promise<File> {
   } finally { URL.revokeObjectURL(url) }
 }
 
-export function Administration({ branding, onSaved }: { branding: Branding; onSaved: (value: Branding) => void }) {
+export function AppSettings({ branding, onSaved }: { branding: Branding; onSaved: (value: Branding) => void }) {
   const [name, setName] = useState(branding.name ?? '')
   const [slogan, setSlogan] = useState(branding.slogan ?? '')
   const [file, setFile] = useState<File | null>(null)
@@ -94,8 +94,8 @@ export function Administration({ branding, onSaved }: { branding: Branding; onSa
   const currentLogo = preview ?? (!removeLogo && branding.logo_file_id ? logoUrl(branding.logo_file_id, 512) : null)
   return <>
     <div {...stylex.props(styles.pageHeading)}><div>
-      <div {...stylex.props(styles.sectionKicker)}>ADMINISTRACIÓN</div>
-      <h1 {...stylex.props(styles.pageTitle)}>Administración</h1>
+      <div {...stylex.props(styles.sectionKicker)}>CONFIGURACIÓN</div>
+      <h1 {...stylex.props(styles.pageTitle)}>Configuración</h1>
       <p {...stylex.props(styles.pageDescription)}>Configura la identidad de la aplicación.</p>
     </div></div>
     <form {...stylex.props(styles.boxed)} onSubmit={(event) => void save(event)}>

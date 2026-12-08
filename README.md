@@ -15,7 +15,7 @@ tema y el cierre de sesión. El emblema también se usa para la carga y los
 iconos de la aplicación. Los formularios de creación y edición se abren en
 ventanas modales.
 
-Administración es exclusivo de Admin. Permite configurar nombre o razón social,
+Configuración es exclusivo de Admin. Permite configurar nombre o razón social,
 slogan e imagen cuadrada de al menos 512 × 512 píxeles (PNG, JPG, WebP o GIF de
 hasta 2 MB). Se convierte a PNG de 512 × 512 (en GIF se usa el primer cuadro),
 se guarda en Google Drive y se hace pública para
