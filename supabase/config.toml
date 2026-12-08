@@ -36,3 +36,6 @@ verify_jwt = false
 
 [functions.artist-signup]
 verify_jwt = false
+
+[functions.push-dispatch]
+verify_jwt = false

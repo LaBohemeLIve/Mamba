@@ -18,6 +18,9 @@ import { Bookings } from './Bookings'
 import { ArtistSignup } from './ArtistSignup'
 import { MyArtist } from './MyArtist'
 import { AvailableDates } from './AvailableDates'
+import { SlotRequests } from './SlotRequests'
+import { Notifications } from './Notifications'
+import { removeDeviceSubscription } from './lib/push'
 import { phoneLoginEmail } from './lib/artistSignup'
 import { roleLabels, type Role } from './user'
 type Theme = 'dark' | 'light'
@@ -152,6 +155,12 @@ function Workspace({ user }: { user: User }) {
   }, [profiles, user.id])
 
   async function signOut() {
+    try {
+      await removeDeviceSubscription()
+    } catch (failure) {
+      setFeedback(failure instanceof Error ? failure.message : 'No se pudieron desactivar las notificaciones de este dispositivo.')
+      return
+    }
     const { error } = await supabase.auth.signOut()
     if (error) setFeedback(error.message)
   }
@@ -269,6 +278,7 @@ function Dashboard({
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [section, setSection] = useState('home')
+  const [requestNavigation, setRequestNavigation] = useState<{ id: string | null; sequence: number }>({ id: null, sequence: 0 })
   const [artistToOpen, setArtistToOpen] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 640px)').matches)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -304,6 +314,7 @@ function Dashboard({
     ...(isAdmin ? [{ id: 'agreements', label: 'Acuerdos', icon: 'agreements' as const }] : []),
     ...(isAdmin ? [{ id: 'artists', label: 'Artistas', icon: 'artists' as const }] : []),
     ...(isAdmin ? [{ id: 'slots', label: 'Slots', icon: 'slots' as const }] : []),
+    ...(isAdmin ? [{ id: 'slotrequests', label: 'Solicitudes de fechas', icon: 'slots' as const }] : []),
     ...(isAdmin ? [{ id: 'venues', label: 'Venues', icon: 'venues' as const }] : []),
     ...modules.map((module) => ({ id: `module:${module.slug}`, label: module.name, icon: module.role })),
   ].sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' }))
@@ -396,6 +407,10 @@ function Dashboard({
         <div {...stylex.props(styles.sidebarBottom)}><span {...stylex.props(styles.sidebarStatus)} /><span {...stylex.props(collapsed && styles.hidden)}>Espacio privado</span></div>
       </aside>
       <main {...stylex.props(styles.dashboardContainer)} id="main-content">
+        <Notifications userId={user.id} onOpen={(id) => {
+          setRequestNavigation((current) => ({ id, sequence: current.sequence + 1 }))
+          setSection(isAdmin ? 'slotrequests' : 'dates')
+        }} />
         {feedback && <div {...stylex.props(styles.flash)} role="status">{feedback}</div>}
         {section === 'home' && <>
         <div {...stylex.props(styles.pageHeading)}>
@@ -467,7 +482,7 @@ function Dashboard({
           </Modal>
           )}
         </>}
-        {section === 'dates' && ownProfile?.role === 'artista' && <AvailableDates />}
+        {section === 'dates' && ownProfile?.role === 'artista' && <AvailableDates key={requestNavigation.sequence} initialRequestId={requestNavigation.id} />}
         {section === 'myartist' && ownProfile?.role === 'artista' && <MyArtist />}
         {section === 'users' && isAdmin && <Users ownId={user.id} onOwnChanged={(username) => {
           if (ownProfile) onProfileUpdated({ ...ownProfile, username })
@@ -480,6 +495,7 @@ function Dashboard({
         {section === 'bookings' && isAdmin && <Bookings />}
         {section === 'agreements' && isAdmin && <Agreements />}
         {section === 'slots' && isAdmin && <Slots />}
+        {section === 'slotrequests' && isAdmin && <SlotRequests key={requestNavigation.sequence} initialRequestId={requestNavigation.id} />}
         {section === 'venues' && isAdmin && <Venues onFeedback={onFeedback} />}
         {selectedModule && <><div {...stylex.props(styles.pageHeading)}><div><div {...stylex.props(styles.sectionKicker)}>MÓDULO PRIVADO</div><h1 {...stylex.props(styles.pageTitle)}>{selectedModule.name}</h1><p {...stylex.props(styles.pageDescription)}>{selectedModule.description}</p></div></div><div {...stylex.props(styles.boxed, styles.emptyState)}>Este módulo está listo para comenzar su desarrollo.</div></>}
       </main>

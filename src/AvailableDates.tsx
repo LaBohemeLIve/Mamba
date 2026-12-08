@@ -9,22 +9,20 @@ import { Tabs } from './Tabs'
 import { ActionMenu } from './EventActions'
 import { supabase } from './lib/supabase'
 import { formatDate, formatTime } from './agenda'
+import { RequestConversation } from './RequestConversation'
+import { requestStatusLabels, type SlotRequest } from './slotRequest'
 
 type FreeSlot = { slot_id: string; event_name: string; venue_name: string; date: string; start_minute: number; end_minute: number }
 type Project = { id: string; project_name: string; archived_at: string | null }
-type Request = {
-  id: string; status: 'pending' | 'approved' | 'rejected' | 'cancelled'; note: string | null; project_name: string
-  event_name: string; venue_name: string; date: string; start_minute: number; end_minute: number
-}
-const statusLabels: Record<Request['status'], string> = { pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada', cancelled: 'Cancelada' }
 const dateLabel = (date: string) => formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })
 const timeLabel = (slot: { start_minute: number; end_minute: number }) => `${formatTime(slot.start_minute)} a ${formatTime(slot.end_minute)}`
 
-export function AvailableDates() {
-  const [tab, setTab] = useState<'dates' | 'requests'>('dates')
+export function AvailableDates({ initialRequestId }: { initialRequestId?: string | null }) {
+  const [tab, setTab] = useState<'dates' | 'requests'>(initialRequestId ? 'requests' : 'dates')
   const [slots, setSlots] = useState<FreeSlot[]>([])
   const [projects, setProjects] = useState<Project[]>([])
-  const [requests, setRequests] = useState<Request[]>([])
+  const [requests, setRequests] = useState<SlotRequest[]>([])
+  const [conversation, setConversation] = useState<SlotRequest | null>(null)
   const [requesting, setRequesting] = useState<FreeSlot | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -36,13 +34,17 @@ export function AvailableDates() {
     async function run() {
       const [free, mine, sent] = await Promise.all([supabase.rpc('available_slots'), supabase.rpc('my_artists'), supabase.rpc('my_slot_requests')])
       if (free.error || mine.error || sent.error) setError('No se pudieron cargar las fechas. Inténtalo de nuevo.')
-      else { setError(''); setSlots(free.data as FreeSlot[]); setProjects((mine.data as Project[]).filter((project) => !project.archived_at)); setRequests(sent.data as Request[]) }
+      else {
+        const loadedRequests = sent.data as SlotRequest[]
+        setError(''); setSlots(free.data as FreeSlot[]); setProjects((mine.data as Project[]).filter((project) => !project.archived_at)); setRequests(loadedRequests)
+        if (initialRequestId && reloadKey === 0) setConversation(loadedRequests.find((request) => request.id === initialRequestId) ?? null)
+      }
       setLoading(false)
     }
     void run()
-  }, [reloadKey])
+  }, [reloadKey, initialRequestId])
 
-  async function cancel(request: Request) {
+  async function cancel(request: SlotRequest) {
     setNotice(''); setError('')
     const { error: failure } = await supabase.rpc('cancel_slot_request', { request: request.id })
     if (failure) setError(failure.message)
@@ -61,6 +63,7 @@ export function AvailableDates() {
     <Tabs label="Fechas disponibles" value={tab} onChange={setTab} tabs={[{ id: 'dates', label: 'Fechas libres' }, { id: 'requests', label: `Mis solicitudes${pending ? ` (${pending})` : ''}` }]} />
     {requesting && <RequestForm slot={requesting} projects={projects} onClose={() => setRequesting(null)}
       onSaved={() => { setRequesting(null); setNotice('Solicitud enviada. Te avisaremos cuando la revisemos.'); setTab('requests'); reload() }} />}
+    {conversation && <RequestConversation request={conversation} admin={false} onClose={() => setConversation(null)} onChanged={reload} />}
     {error && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">{error}</div>}
     {notice && <div {...stylex.props(styles.flash)} role="status">{notice}</div>}
     {tab === 'dates' && <>
@@ -88,15 +91,16 @@ export function AvailableDates() {
               <h2 {...stylex.props(c.name)}>{request.project_name}</h2>
               <p {...stylex.props(c.sub)}>{dateLabel(request.date)} · {timeLabel(request)} hs</p>
             </div>
-            {request.status === 'pending' && <ActionMenu label={`Opciones de la solicitud de ${request.project_name}`} actions={[
-              { value: 'cancel' as const, label: 'Cancelar solicitud', icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM5.6 5.6l12.8 12.8', danger: true },
-            ]} onSelect={() => void cancel(request)} />}
+            <ActionMenu label={`Opciones de la solicitud de ${request.project_name}`} actions={[
+              { value: 'conversation' as const, label: 'Ver conversación y acuerdo', icon: 'M4 4h16v12H8l-4 4V4Z' },
+              ...(request.status === 'pending' ? [{ value: 'cancel' as const, label: 'Cancelar solicitud', icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM5.6 5.6l12.8 12.8', danger: true }] : []),
+            ]} onSelect={(action) => { if (action === 'conversation') setConversation(request); else void cancel(request) }} />
           </div>
           <dl {...stylex.props(c.facts)}>
             <div {...stylex.props(c.fact)}><dt {...stylex.props(c.factLabel)}>Lugar</dt><dd {...stylex.props(c.value)}>{request.venue_name} · {request.event_name}</dd></div>
             {request.note && <div {...stylex.props(c.fact)}><dt {...stylex.props(c.factLabel)}>Mensaje</dt><dd {...stylex.props(c.value)}>{request.note}</dd></div>}
           </dl>
-          <span {...stylex.props(c.badge)}>{statusLabels[request.status]}</span>
+          <span {...stylex.props(c.badge)}>{requestStatusLabels[request.status]}</span>
         </article>)}
       </section>
       {!loading && !error && !requests.length && <div {...stylex.props(styles.emptyState)}>Todavía no hiciste solicitudes.</div>}

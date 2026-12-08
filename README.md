@@ -181,11 +181,45 @@ o contraseñas temporales únicas.
 
 ### Primer acceso de artistas
 
-El login tiene un botón «Primer acceso». Pide el teléfono, lo normaliza y lo busca en artistas y contactos mediante la Edge Function pública `artist-signup` (con límite de intentos por IP y teléfono). Si el artista existe, confirma datos y crea la contraseña; si solo existe un contacto, pide los datos para crear el artista. Se crea un usuario `artista` enlazado en `profiles.artist_id`, con el nombre del artista como usuario. El ingreso es con teléfono y contraseña (internamente `<teléfono normalizado>@artistas.mamba.app`). Una cuenta puede tener varios proyectos (`artists.owner_id`). Desde «Mis proyectos» el artista los crea, edita y archiva (`archived_at`; RPC `my_artists`, `save_my_artist`, `archive_my_artist`), sin acceso al ranking ni al teléfono. La función no la despliega el workflow: `npm run supabase -- functions deploy artist-signup`.
+El login tiene un botón «Crear mi cuenta». Pide el teléfono, lo normaliza y lo busca en artistas y contactos mediante la Edge Function pública `artist-signup` (con límite de intentos por IP y teléfono). Si el artista existe, confirma datos y crea la contraseña; si solo existe un contacto, pide los datos para crear el artista. Se crea un usuario `artista` con el nombre del artista como usuario. El ingreso es con teléfono y contraseña (internamente `<teléfono normalizado>@artistas.mamba.app`). Una cuenta puede tener varios proyectos (`artists.owner_id`). Desde «Mis proyectos» el artista los crea, edita y archiva (`archived_at`; RPC `my_artists`, `save_my_artist`, `archive_my_artist`), sin acceso al ranking ni al teléfono. La función no la despliega el workflow: `npm run supabase -- functions deploy artist-signup`.
 
 ### Fechas disponibles
 
-Los artistas ven los slots libres de eventos futuros (`available_slots`) y piden tocar con uno de sus proyectos activos (`request_slot`). Cada pedido queda `pending` en `slot_requests` (un pedido pendiente por slot y proyecto; pueden hacer todos los que quieran) y puede cancelarse (`cancel_slot_request`). La revisión en el admin queda pendiente.
+Los artistas ven los slots libres de eventos futuros (`available_slots`) y piden tocar con uno de sus proyectos activos (`request_slot`). Cada pedido queda `pending` en `slot_requests` (un pedido pendiente por slot y proyecto; pueden hacer todos los que quieran) y puede cancelarse (`cancel_slot_request`).
+
+En «Solicitudes de fechas», Admin ve las solicitudes agrupadas por slot y puede conversar con cada solicitante, enviar y ajustar un acuerdo personalizado o basado en el catálogo, confirmar o rechazar. Al confirmar, el acuerdo se copia al show y las demás solicitudes pendientes de ese slot se rechazan automáticamente. La conversación queda disponible para consulta, pero se cierra a nuevos mensajes al confirmar, rechazar o cancelar.
+
+### Notificaciones push
+
+Las nuevas solicitudes, los mensajes, los acuerdos y las decisiones generan
+avisos persistentes para sus destinatarios y, si estos activaron el dispositivo,
+notificaciones Web Push. El layout muestra cómo activarlas; los avisos se pueden
+abrir desde la bandeja. La activación depende del permiso del navegador, HTTPS y
+un navegador compatible. En iPhone y iPad se debe agregar Mamba a la pantalla de
+inicio y abrirla desde allí. Al cerrar sesión se desactiva la suscripción de ese
+dispositivo; cada dispositivo debe activarse por separado.
+
+La cola se procesa una vez por minuto mediante `pg_cron`, `pg_net` y la Edge
+Function `push-dispatch`. Los envíos fallidos se reintentan hasta cinco veces;
+los avisos permanecen en la bandeja aunque falle el push. Los errores se registran
+en los logs de la función y en `push_deliveries.last_error`. El cuerpo del push
+no contiene nombres ni mensajes privados.
+
+Para configurar push **una sola vez** en el proyecto enlazado, antes de publicar:
+
+```sh
+npm run push:setup
+npm run supabase -- functions deploy push-dispatch --use-api --no-verify-jwt
+```
+
+El primer comando genera las claves VAPID y el token del despachador, guarda los
+secretos en Supabase y Vault, y configura la variable pública de GitHub Actions
+`VITE_PUSH_VAPID_PUBLIC_KEY`. Usa las credenciales locales aisladas de Mamba y
+se niega a regenerar las claves si la variable ya existe: rotarlas invalida las
+suscripciones anteriores. Los secretos no se guardan en el repositorio. El
+workflow aplica las migraciones, pero no despliega la Edge Function. En desarrollo
+local se puede colocar la misma clave pública en `VITE_PUSH_VAPID_PUBLIC_KEY`;
+sin ella se muestra que el servicio no está configurado.
 
 ## Despliegue
 
