@@ -6,6 +6,7 @@ import { styles } from './appStyles'
 import { artistStyles as a } from './artistsStyles'
 import { venueStyles as v } from './venuesStyles'
 import { supabase } from './lib/supabase'
+import { notificationsChanged } from './lib/notificationEvents'
 import { requestStatusLabels, type SlotRequest } from './slotRequest'
 import { formatDate, formatTime } from './agenda'
 type Message = { id: string; sender_name: string | null; sender_role: 'admin' | 'artista'; body: string; created_at: string }
@@ -21,6 +22,7 @@ export function RequestConversation({ request, admin, onClose, onChanged }: {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
   const [error, setError] = useState('')
+  const [readError, setReadError] = useState('')
   const [busy, setBusy] = useState(false)
   const [reload, setReload] = useState(0)
 
@@ -33,12 +35,34 @@ export function RequestConversation({ request, admin, onClose, onChanged }: {
       ])
       if (!active) return
       if (conversation.error || terms.error) { setError('No se pudo cargar la conversación o el acuerdo.'); return }
-      setMessages(conversation.data as Message[])
+      const loadedMessages = conversation.data as Message[]
+      setMessages(loadedMessages)
       setAgreement(terms.data as AgreementTerms | null)
+      const lastMessage = loadedMessages.at(-1)
+      if (lastMessage && document.visibilityState === 'visible' && document.hasFocus()) {
+        const { data, error: failure } = await supabase.from('notifications').update({ read_at: new Date().toISOString() })
+          .eq('request_id', request.id).eq('kind', 'message').is('read_at', null).lte('created_at', lastMessage.created_at).select('id')
+        if (!active) return
+        if (failure) setReadError(`No se pudieron marcar los mensajes como leídos: ${failure.message}`)
+        else {
+          setReadError('')
+          if (data.length) window.dispatchEvent(new Event(notificationsChanged))
+        }
+      }
     }
     void load()
     const timer = window.setInterval(() => void load(), 15000)
-    return () => { active = false; window.clearInterval(timer) }
+    const refreshVisible = () => {
+      if (document.visibilityState === 'visible' && document.hasFocus()) void load()
+    }
+    window.addEventListener('focus', refreshVisible)
+    document.addEventListener('visibilitychange', refreshVisible)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refreshVisible)
+      document.removeEventListener('visibilitychange', refreshVisible)
+    }
   }, [request.id, reload])
 
   useEffect(() => {
@@ -128,6 +152,7 @@ export function RequestConversation({ request, admin, onClose, onChanged }: {
       </form> : <p {...stylex.props(a.full)}>Esta conversación está cerrada.</p>}
     </div>
     {error && <div {...stylex.props(styles.modalError)} role="alert">{error}</div>}
+    {readError && <div {...stylex.props(styles.modalError)} role="alert">{readError}</div>}
     </section>
   </>
 }

@@ -10,6 +10,7 @@ import { ShowRuler } from './ShowRuler'
 import { requestStatusLabels, type SlotRequest } from './slotRequest'
 import { addDays, formatDate, formatTime, groupEvents, occupiedRange, todayInAgendaZone, weekStart, type AgendaEvent } from './agenda'
 import { loadAgenda } from './lib/agendaData'
+import { notificationsChanged } from './lib/notificationEvents'
 import { supabase } from './lib/supabase'
 
 export function SlotRequests({ requestId, onOpenRequest, onCloseRequest }: {
@@ -34,12 +35,17 @@ export function SlotRequests({ requestId, onOpenRequest, onCloseRequest }: {
 
   useEffect(() => {
     let active = true
+    let running = false
+    let queued = false
     async function load() {
+      if (running) { queued = true; return }
+      running = true
       setLoading(true)
       const [agenda, result] = await Promise.all([
         loadAgenda(week, addDays(week, 7)),
         supabase.rpc('admin_slot_requests'),
       ])
+      running = false
       if (!active) return
       if (agenda.error || result.error) setError(agenda.error || `No se pudieron cargar las solicitudes: ${result.error?.message}`)
       else {
@@ -51,9 +57,19 @@ export function SlotRequests({ requestId, onOpenRequest, onCloseRequest }: {
         }
       }
       setLoading(false)
+      if (queued) { queued = false; void load() }
     }
     void load()
-    return () => { active = false }
+    const timer = window.setInterval(() => void load(), 30000)
+    const refresh = () => void load()
+    window.addEventListener('focus', refresh)
+    window.addEventListener(notificationsChanged, refresh)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener(notificationsChanged, refresh)
+    }
   }, [week, reloadKey, requestId])
 
   async function decide() {
@@ -78,6 +94,7 @@ export function SlotRequests({ requestId, onOpenRequest, onCloseRequest }: {
   }
 
   const days = Array.from({ length: 7 }, (_, index) => addDays(week, index))
+  const daysWithRequests = days.filter((day) => requests.some((request) => request.date === day))
   const hasCurrentWeek = loadedWeek === week
   const requestsBySlot = new Map<string, SlotRequest[]>()
   for (const request of requests) {
@@ -111,14 +128,15 @@ export function SlotRequests({ requestId, onOpenRequest, onCloseRequest }: {
       </div>
       <span {...stylex.props(s.range)}>{formatDate(week, { day: 'numeric', month: 'short' })} – {formatDate(days[6], { day: 'numeric', month: 'short', year: 'numeric' })}</span>
     </div>
-    <p {...stylex.props(s.note)}>Hora de Buenos Aires · Gris: disponible · Verde: ocupado · (+1): día siguiente</p>
+    <p {...stylex.props(s.note)}>Hora de Buenos Aires · Solicitudes: amarillo pendiente, verde confirmada · Slots: gris disponible, verde ocupado · (+1): día siguiente</p>
     {error && <div {...stylex.props(styles.flash, styles.flashError)} role="alert">
       {error} {hasCurrentWeek && 'Los datos mostrados pueden estar desactualizados.'}{' '}
       <button {...stylex.props(styles.button, styles.secondary)} type="button" onClick={reload}>Reintentar</button>
     </div>}
     {!hasCurrentWeek && loading && <div {...stylex.props(s.loading)} role="status">Cargando agenda…</div>}
     {hasCurrentWeek && <section {...stylex.props(s.agenda)} aria-label="Agenda semanal de solicitudes" aria-busy={loading}>
-      {days.map((day) => {
+      {!daysWithRequests.length && <div {...stylex.props(styles.emptyState)}>No hay solicitudes en esta semana.</div>}
+      {daysWithRequests.map((day) => {
         const dayEvents = events.filter((event) => event.start_date === day)
         const range = occupiedRange(dayEvents)
         return <section {...stylex.props(s.day)} key={day} aria-label={formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' })}>
@@ -127,7 +145,6 @@ export function SlotRequests({ requestId, onOpenRequest, onCloseRequest }: {
             <div {...stylex.props(s.dayDate)}>{formatDate(day, { day: 'numeric', month: 'long' })}</div>
           </div></div>
           <div {...stylex.props(s.dayContent)}>
-            {!dayEvents.length && <div {...stylex.props(s.available)}>Disponible</div>}
             {range && <><div {...stylex.props(s.dayRange)}>Horario de shows</div><ShowRuler start={range.start} end={range.end} /></>}
             {groupEvents(dayEvents).map((group) => <div {...stylex.props(s.eventGroup)} key={group[0].id}>
               {group.map((event) => <article {...stylex.props(s.event)} key={event.id}>
@@ -145,8 +162,12 @@ export function SlotRequests({ requestId, onOpenRequest, onCloseRequest }: {
                       </div>
                       {groupRequests.length > 0 && <div {...stylex.props(s.requestList)} aria-label={`Solicitudes de ${formatTime(slot.start_minute)} a ${formatTime(slot.end_minute)}`}>
                         {groupRequests.map((request) => <div {...stylex.props(s.requestRow)} key={request.id}>
-                          <button {...stylex.props(s.requestOpen)} type="button" onClick={() => onOpenRequest(request.id)}>
-                            <strong>{request.project_name}</strong><span>{requestStatusLabels[request.status]}</span>
+                          <button {...stylex.props(s.requestOpen, request.status === 'pending' && s.requestPending, request.status === 'approved' && s.requestApproved)} type="button" onClick={() => onOpenRequest(request.id)}>
+                            <strong>{request.project_name}</strong>
+                            <span {...stylex.props(s.requestMeta)}>
+                              {Boolean(request.unread_messages) && <span {...stylex.props(s.messageBadge)} aria-label={`${request.unread_messages} ${request.unread_messages === 1 ? 'mensaje nuevo' : 'mensajes nuevos'}`}>{request.unread_messages}</span>}
+                              <span>{requestStatusLabels[request.status]}</span>
+                            </span>
                           </button>
                           <ActionMenu label={`Opciones de ${request.project_name}`} actions={[
                             { value: 'conversation' as const, label: 'Ver conversación y acuerdo', icon: 'M4 4h16v12H8l-4 4V4Z' },

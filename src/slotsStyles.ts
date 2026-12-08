@@ -85,6 +85,10 @@ export const slotsStyles = stylex.create({
     padding: '7px 9px', color: 'var(--fg)', backgroundColor: { default: 'var(--subtle)', ':hover': 'var(--selection)' },
     borderWidth: 0, borderRadius: 7, font: 'inherit', fontSize: 12, textAlign: 'left', overflowWrap: 'anywhere',
   },
+  requestPending: { color: '#713f12', backgroundColor: { default: '#fef08a', ':hover': '#fde047' } },
+  requestApproved: { color: '#14532d', backgroundColor: { default: '#bbf7d0', ':hover': '#86efac' } },
+  requestMeta: { display: 'flex', alignItems: 'center', gap: 6 },
+  messageBadge: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 20, minHeight: 20, padding: '0 5px', color: '#fff', backgroundColor: '#b91c1c', borderRadius: 999, fontSize: 11, fontWeight: 700 },
   selectedItem: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 13 },
   optionList: { display: 'grid', maxHeight: 180, overflowY: 'auto', gap: 2, marginTop: 8 },
   optionButton: {

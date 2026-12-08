@@ -4,6 +4,7 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './appStyles'
 import { supabase } from './lib/supabase'
 import { isSupportedPushEndpoint } from './lib/push'
+import { notificationsChanged } from './lib/notificationEvents'
 
 type Notice = {
   id: string
@@ -98,7 +99,9 @@ export function Notifications({ userId, onOpen, bannerTarget }: {
     }
     void load()
     const timer = window.setInterval(() => void load(), 30000)
-    return () => { active = false; window.clearInterval(timer) }
+    const refresh = () => void load()
+    window.addEventListener(notificationsChanged, refresh)
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener(notificationsChanged, refresh) }
   }, [userId, reload, page])
 
   async function activate() {

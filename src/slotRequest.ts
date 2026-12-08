@@ -9,6 +9,7 @@ export type SlotRequest = {
   date: string
   start_minute: number
   end_minute: number
+  unread_messages?: number
 }
 
 export const requestStatusLabels: Record<SlotRequest['status'], string> = {
